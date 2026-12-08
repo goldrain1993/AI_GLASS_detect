@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI안경 탐지 연구소 · AI CCTV 시스템 설계 (프로토타입 v10)</title>
+<title>AI안경 탐지 연구소 · AI CCTV 시스템 설계 (프로토타입 v11)</title>
 <style>
 :root{
   --bg:#0b1118; --panel:#111b26; --panel2:#16222f; --line:#24364a;
@@ -197,7 +197,7 @@ body:not(.prestart) .titlecard{display:none}
 <body class="prestart">
 <div class="app">
   <header>
-    <div class="brand">AI안경 탐지 연구소<small>AI-CCTV EXAM ROOM SYSTEM · PROTOTYPE v10</small></div>
+    <div class="brand">AI안경 탐지 연구소<small>AI-CCTV EXAM ROOM SYSTEM · PROTOTYPE v11</small></div>
     <span class="rec"><i></i>REC</span>
     <div class="spacer"></div>
     <span class="chip" id="clock">쉬는 시간 · 시험 10분 전</span>
@@ -255,7 +255,7 @@ body:not(.prestart) .titlecard{display:none}
             <button class="primary" id="beginBtn">▶ 시뮬레이션 시작</button>
             <div class="note" style="margin-top:8px">마우스로 교실을 돌려 볼 수 있어요 · 드래그: 회전 · 휠: 확대/축소</div>
           </div>
-          <div class="legend3d" id="legend3d">🎬 방금 시험의 리플레이입니다 · 📊 <b>데이터뱅크</b> 탭과 오가며 볼 수 있어요<br>✨ 렌즈 반짝임 = 반사광 &nbsp; ♨ 김 = 안경테 온도<br>✋ 안경다리 만지기 = 터치 &nbsp; 👀 앞으로 뻗는 빛줄기 = 시선 고정<br>🕶 리플레이에서는 AI안경의 두꺼운 다리·카메라·표시등이 보입니다</div>
+          <div class="legend3d" id="legend3d">🎬 방금 시험의 리플레이입니다 · 📊 <b>데이터뱅크</b> 탭과 오가며 볼 수 있어요<br>✨ 렌즈 반사광: AI안경은 렌즈에 초록·파란 글씨가 비침 (블루라이트 안경은 푸른 반사만)<br> ♨ 김 = 안경테 온도 &nbsp; ✋ 안경다리 만지기 = 터치 &nbsp; 👀 앞으로 뻗는 빛줄기 = 시선 고정<br>🕶 리플레이에서는 AI안경의 두꺼운 다리·카메라·표시등이 보입니다</div>
         </div>
       </div>
     </section>
@@ -866,6 +866,14 @@ const camMeshes=[], cones=[];
 function radialTex(stops,size=64){ const c=document.createElement('canvas'); c.width=c.height=size; const g=c.getContext('2d'); const gr=g.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
   stops.forEach(([o,col])=>gr.addColorStop(o,col)); g.fillStyle=gr; g.fillRect(0,0,size,size); return new THREE.CanvasTexture(c); }
 const glintTex=radialTex([[0,'rgba(255,255,255,1)'],[.12,'rgba(225,245,255,.9)'],[.4,'rgba(170,215,255,.25)'],[1,'rgba(150,200,255,0)']],128);
+const HUD_TEX=(()=>{
+  const pages=[['Q7 ▶ ③','근거: 보기 3','✔ 92%'],['Q8','x = 4','답 ②'],['Q9 ▶ ⑤','12 × 3 = 36','✔ 88%'],['Q10','답: 0.25','▶ 다음']];
+  return pages.map((lines,k)=>{ const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d');
+    g.textAlign='center'; g.textBaseline='middle';
+    lines.forEach((t,j)=>{ g.font=`bold ${j===0?30:24}px monospace`; g.fillStyle=j%2?'#6fd8ff':'#46ff9e'; g.shadowColor=g.fillStyle; g.shadowBlur=6; g.fillText(t,64,30+j*34); });
+    g.globalAlpha=0.1; g.fillStyle='#46ff9e'; for(let y=0;y<128;y+=4) g.fillRect(0,y,128,1);
+    const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; });
+})();
 const steamTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d');
   for(let k=0;k<6;k++){ const gr=g.createRadialGradient(20+Math.random()*24,20+Math.random()*24,0,32,32,26); gr.addColorStop(0,'rgba(255,255,255,.22)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); }
   return new THREE.CanvasTexture(c); })();
@@ -956,12 +964,14 @@ function makeStudent(i){
     const b=new THREE.Mesh(G.brow,browM); b.position.set(ex,0.152,-0.093); b.rotation.z=ex>0?-0.08:0.08; head.add(b);
   });
   // 안경(AI안경과 일반 안경은 모양이 완전히 같음)
-  const glasses=new THREE.Group(); glasses.position.set(0,0.128,-0.11); glasses.scale.set(1.38,1.38,1); head.add(glasses); const glints=[];
+  const glasses=new THREE.Group(); glasses.position.set(0,0.128,-0.11); glasses.scale.set(1.38,1.38,1); head.add(glasses); const glints=[], huds=[];
   [-0.034,0.034].forEach(lx=>{
     const rim=new THREE.Mesh(G.rim,frameM); rim.scale.set(1.15,0.88,1); rim.position.x=lx; glasses.add(rim);
     const lens=new THREE.Mesh(G.lens,lensM); lens.scale.set(1.15,0.88,1); lens.position.x=lx; lens.rotation.y=Math.PI; glasses.add(lens);
     const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glintTex,color:'#e4f4ff',transparent:true,opacity:0,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending}));
     gl.position.set(lx+0.006,0.006,-0.004); gl.scale.setScalar(0.04); gl.renderOrder=10; glasses.add(gl); glints.push(gl);
+    const hud=new THREE.Sprite(new THREE.SpriteMaterial({map:HUD_TEX[0],transparent:true,opacity:0,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending}));
+    hud.position.set(lx,0,-0.002); hud.scale.setScalar(0.05); hud.renderOrder=11; glasses.add(hud); huds.push(hud);
   });
   const br=new THREE.Mesh(G.bridge,frameM); br.position.y=0.004; glasses.add(br);
   [-1,1].forEach(sx=>{ const t=new THREE.Mesh(G.temple,frameM); t.position.set(sx*0.07,0.004,0.055); glasses.add(t); });
@@ -1004,7 +1014,7 @@ function makeStudent(i){
   ring.rotation.x=-Math.PI/2; ring.position.set(0,0.004,-0.25); g.add(ring);
   scene.add(g);
   [torso,skull,hairCap].forEach(m=>m.userData.seat=i);
-  return {i,g,rig,legs,body,neck,head,pupils,glasses,glints,aiKit,aiLed,gazeBeam,shoulder:R.sh,elbow:R.el,lShoulder:L.sh,lElbow:L.el,steam,ring,pick:[torso,skull,hairCap],
+  return {i,g,rig,legs,body,neck,head,pupils,glasses,glints,huds,aiKit,aiLed,gazeBeam,shoulder:R.sh,elbow:R.el,lShoulder:L.sh,lElbow:L.el,steam,ring,pick:[torso,skull,hairCap],
     props:{pencil,chop,phone,lunch,book}, home:{x,z:z+0.45},
     anim:{touchT:-1,nextTouch:1+Math.random()*3,saccadeT:0,lookX:0,lookY:0,writeP:Math.random()*6,pitch:0.35,yaw:0,steamAcc:0,glintPh:Math.random()*6,breath:Math.random()*6,shift:Math.random()*8}};
 }
@@ -1088,7 +1098,7 @@ students.forEach((s,i)=>{
 function sitPose(s){ s.rig.position.y=0; s.rig.rotation.set(0,0,0); s.legs.forEach(l=>{ l.hip.rotation.set(Math.PI/2,0,0); l.knee.rotation.set(-Math.PI/2,0,0); }); }
 function standPose(s){ s.rig.position.y=0.36; s.legs.forEach(l=>{ l.hip.rotation.set(0,0,0); l.knee.rotation.set(0,0,0); }); }
 function showProps(s,list){ Object.entries(s.props).forEach(([k,o])=>o.visible=list.includes(k)); }
-function hideClues(s){ s.aiKit.visible=false; s.gazeBeam.material.opacity=0; s.glints.forEach(g=>g.material.opacity=0); s.steam.forEach(p=>{p.life=0;p.sp.material.opacity=0;}); s.ring.material.opacity=0; }
+function hideClues(s){ s.huds.forEach(u=>u.material.opacity=0); s.aiKit.visible=false; s.gazeBeam.material.opacity=0; s.glints.forEach(g=>g.material.opacity=0); s.steam.forEach(p=>{p.life=0;p.sp.material.opacity=0;}); s.ring.material.opacity=0; }
 const DOWN={sx:0.06,sz:0.07,ex:0.18,ez:0}, DOWNL={sx:0.06,sz:-0.07,ex:0.18,ez:0};
 function animateBreak(s,dt,time){
   const b=s.brk, a=s.anim; b.ph+=dt; b.t+=dt; hideClues(s); s.g.visible=true;
@@ -1220,7 +1230,15 @@ function animateStudent(s,dt,time){
   // ③ 렌즈 반사광: 값이 클수록 렌즈가 반짝임(뒤에서 봐도 보이도록 가림 무시)
   const glow=st.glasses?clamp01((v.reflect-38)/50):0;
   a.glintPh+=dt*(1.5+glow*4);
-  s.glints.forEach((gl,k)=>{ const tw=0.7+0.3*Math.sin(a.glintPh+k*1.9); gl.material.opacity=Math.min(1,glow*tw*1.2); gl.scale.setScalar(0.03+0.16*glow*tw); });
+  if(st.ai){
+    s.glints.forEach(gl=>gl.material.opacity=0);
+    const page=Math.floor(time*1.2+s.i)%HUD_TEX.length;
+    s.huds.forEach((u,k)=>{ if(u.material.map!==HUD_TEX[page]){ u.material.map=HUD_TEX[page]; u.material.needsUpdate=true; }
+      const flick=0.85+0.15*Math.sin(time*9+k); u.material.opacity=Math.min(0.95,(0.25+glow*0.75)*flick); u.scale.setScalar(0.05+0.025*glow); });
+  } else {
+    s.huds.forEach(u=>u.material.opacity=0);
+    s.glints.forEach((gl,k)=>{ const tw=0.8+0.2*Math.sin(a.glintPh+k*1.9); gl.material.color.set('#9fd8ff'); gl.material.opacity=glow*tw*0.45; gl.scale.setScalar(0.025+0.05*glow); });
+  }
   // ④ 안경테 온도: 34°C를 넘으면 안경테 양옆에서 옅은 김이 피어오름(온도에 비례)
   const heat=st.glasses?clamp01((v.temp-34.2)/5):0;
   a.steamAcc+=dt*heat*14;
