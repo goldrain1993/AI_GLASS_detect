@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI안경 탐지 연구소 · AI CCTV 시스템 설계 (프로토타입 v9)</title>
+<style>
+:root{
+  --bg:#0b1118; --panel:#111b26; --panel2:#16222f; --line:#24364a;
+  --text:#dbe7f3; --muted:#8aa0b6; --accent:#4fd1c5; --warn:#ffb547; --danger:#ff5c6c; --ok:#6ee7a0;
+  --ai:#ff5c6c; --honest:#2fb3a6;
+  --mono:"D2Coding","Consolas","SFMono-Regular",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-rows:auto 1fr;height:100%}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:#0d1620}
+.brand{font-weight:900}
+.brand small{display:block;font-weight:600;color:var(--muted);font-size:11px;letter-spacing:.08em}
+.rec{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--danger)}
+.rec i{width:9px;height:9px;border-radius:50%;background:var(--danger);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+.spacer{flex:1}
+.chip{font-family:var(--mono);font-size:12px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+.left{display:flex;flex-direction:column;min-width:0;min-height:0;padding:12px 14px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tab{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:8px 14px;font-weight:800}
+.tab.on{background:var(--panel2);color:var(--text);border-color:var(--accent)}
+.tab[hidden]{display:none}
+.tab:disabled{opacity:.4;cursor:not-allowed}
+.replaybtn{margin-left:10px;background:#3b2f5e;color:#efe6ff;border:1px solid #5b4a8f;border-radius:10px;padding:8px 14px;font-weight:900}
+.replaybtn:disabled{opacity:.4;cursor:not-allowed}
+.replaybtn.playing{background:#2c1f4a;border-color:#a78bfa;opacity:1}
+.tabhint{align-self:center;font-size:12px;color:var(--muted);margin-left:6px}
+.tab.new{animation:tabglow 1s ease-in-out 3}
+@keyframes tabglow{50%{box-shadow:0 0 0 3px rgba(79,209,197,.5)}}
+.pane{flex:1;min-height:0;overflow:auto}
+.pane[hidden]{display:none}
+.note{font-size:11.5px;color:var(--muted);line-height:1.55}
+aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h3{margin:0 0 8px;font-size:13.5px;font-weight:900}
+.card h3 small{font-weight:600;color:var(--muted);font-size:11.5px;margin-left:4px}
+.sensor{padding:8px 0;border-top:1px dashed var(--line)}
+.sensor:first-of-type{border-top:0;padding-top:2px}
+.sensor .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sensor label{display:flex;align-items:center;gap:7px;font-weight:800;font-size:13.5px}
+.sensor .val{font-family:var(--mono);color:var(--accent);font-size:13px}
+.sensor .val.off{color:var(--muted)}
+.sensor input[type=range]{width:100%;accent-color:var(--accent)}
+.sensor .desc{font-size:11px;color:var(--muted);line-height:1.45}
+.sensor.disabled input[type=range]{opacity:.35}
+.logic{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.logic button{background:#0c141c;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 4px;font-weight:800;font-size:12.5px}
+.logic button.on{border-color:var(--warn);background:#2b2210;color:#ffe2b0}
+.nrow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}
+.nrow select{background:#0c141c;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:4px 6px;font:inherit}
+.summary{margin-top:8px;padding:8px 10px;border-radius:9px;background:#0c141c;font-size:12.5px;line-height:1.6}
+.runbtns{display:grid;grid-template-columns:1fr;gap:6px}
+.runbtns button{border:0;border-radius:10px;padding:10px;font-weight:900;text-align:left}
+.runbtns button small{display:block;font-weight:600;font-size:11px;opacity:.85}
+.b1{background:var(--accent);color:#06231f}
+.b3{background:#3b2f5e;color:#efe6ff}
+.runbtns button:disabled{opacity:.45;cursor:not-allowed}
+.ptabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;position:sticky;top:-12px;z-index:2;background:var(--panel);padding:2px 0 6px}
+.ptab{background:#0c141c;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:9px 6px;font-weight:900;font-size:13.5px}
+.ptab.on{background:var(--panel2);color:var(--text);border-color:var(--accent)}
+.ppane{display:flex;flex-direction:column;gap:10px}
+.ppane[hidden]{display:none}
+.attempts{display:flex;gap:4px;margin:8px 0}
+.attempts i{flex:1;height:8px;border-radius:4px;background:#5b7ea3}
+.attempts i.used{background:#2a3644}
+.cool{font-family:var(--mono);font-size:13px;color:var(--warn);margin-top:6px}
+.hist td,.hist th{font-size:11.5px;padding:5px 4px}
+.res-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.res-grid div{background:#0c141c;border-radius:9px;padding:8px 4px}
+.res-grid b{display:block;font-family:var(--mono);font-size:19px}
+.res-grid span{font-size:11px;color:var(--muted)}
+.grade{display:flex;align-items:center;gap:12px;margin:10px 0 4px}
+.grade .g{font-family:var(--mono);font-weight:900;font-size:34px;min-width:64px;text-align:center}
+.grade .g.LEGEND{font-size:20px;color:#ffd86b;text-shadow:0 0 12px rgba(255,216,107,.6)}
+.grade .g.S{color:#7cf0c4}.grade .g.A{color:#8fd0ff}.grade .g.B{color:#d7c3ff}.grade .g.C{color:#ffcf8f}.grade .g.D{color:#ff9aa6}
+.grade .sc{font-size:13px;line-height:1.55}
+.cause{margin-top:8px;font-size:12.5px;line-height:1.6}
+.cause li{margin-bottom:3px}
+.empty{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:800}
+td.num{font-family:var(--mono);text-align:right}
+td.hit{color:#ff9aa6;font-weight:900}
+.tag{font-size:11px;padding:2px 7px;border-radius:999px;font-weight:800}
+.tag.ai{background:#4a1520;color:#ffb3bc}
+.tag.honest{background:#13302a;color:#a7f3d0}
+
+/* ---------- 데이터뱅크(사례 카드) ---------- */
+.bank-intro h2{margin:2px 0 6px;font-size:17px}
+.bank-intro p{margin:0 0 12px;font-size:13.5px;line-height:1.65;color:#c7d5e3}
+.scoreline{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.scoreline div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 16px;display:flex;align-items:center;gap:14px}
+.scoreline b{font-family:var(--mono);font-size:28px}
+.scoreline span{font-size:12.5px;color:var(--muted);line-height:1.4}
+.sc-ai b{color:#ff8593}.sc-hon b{color:var(--warn)}
+h3.sec{margin:6px 2px 8px;font-size:14.5px}
+h3.sec small{font-weight:600;color:var(--muted);font-size:12px;margin-left:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:14px}
+.case{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px 8px;border-left-width:4px}
+.case.good{border-left-color:#3fbf8f}.case.bad{border-left-color:#ff5c6c}.case.warn{border-left-color:#ffb547}
+.case .ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.case .ch b{font-size:13px}
+.case .ch small{display:block;color:var(--muted);font-size:11px;font-weight:600}
+.badge{font-size:11.5px;font-weight:900;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.badge.good{background:#123d2a;color:#9df0c6}.badge.bad{background:#4a1520;color:#ffb3bc}.badge.warn{background:#3a2a10;color:#ffd08a}
+.mrow{display:grid;grid-template-columns:62px 1fr 54px;align-items:center;gap:6px;margin:5px 0;font-size:11.5px}
+.mrow .nm{color:#c7d5e3;white-space:nowrap}
+.mrow .val{font-family:var(--mono);text-align:right;color:#cfe0f0}
+.mrow .val.hot{color:#ff8593;font-weight:900}
+.mrow.off{opacity:.35}
+.track{position:relative;height:12px;background:#0c141c;border-radius:6px}
+.track .norm{position:absolute;top:0;bottom:0;background:rgba(160,180,200,.2);border-radius:6px}
+.track .fill{position:absolute;left:0;top:3px;bottom:3px;border-radius:3px;background:#7f93a8}
+.track .fill.hot{background:#ff5c6c}
+.track .th{position:absolute;top:-3px;bottom:-3px;width:2px;background:#ffb547;border-radius:1px}
+.case .foot{font-size:11px;color:var(--muted);margin-top:4px}
+.scoreline.three{grid-template-columns:1fr 1fr 1fr}
+.sc-miss b{color:#ff5c6c}
+.bank-empty{margin:60px auto;max-width:520px;text-align:center;font-size:15px;line-height:1.8;color:var(--muted);background:var(--panel2);border:1px dashed var(--line);border-radius:14px;padding:28px}
+.runbar{height:6px;background:#0c141c;border-radius:3px;overflow:hidden;margin:0 0 10px}
+.runbar i{display:block;height:100%;width:0;background:var(--accent)}
+#runTitle .live{font-size:12px;color:#ff8593;margin-left:8px;animation:blink 1s steps(2) infinite}
+#runTitle .done{font-size:12px;color:var(--muted);margin-left:8px;font-weight:700}
+.case.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:.3}}
+/* ---------- 3D 시험실 ---------- */
+.stage3d{position:relative;width:100%;height:100%;min-height:520px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0f1822}
+.stage3d canvas{display:block;width:100%;height:100%}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-100%);text-align:center;white-space:nowrap}
+.lbl .no{font-family:var(--mono);font-size:10.5px;color:#cfe0f0;background:rgba(11,17,24,.65);padding:0 4px;border-radius:4px}
+.lbl .st{display:block;font-size:11.5px;font-weight:900;padding:2px 7px;border-radius:7px;margin-bottom:2px}
+.lbl .st.request{background:var(--danger);color:#fff;animation:pulse .6s ease-in-out infinite alternate}
+.lbl .st.caught{background:#4a1520;color:#ffb3bc;border:1px solid #93303f}
+.lbl .st.false{background:#3a2a10;color:#ffd08a;border:1px solid #8a6420}
+.lbl .st.missed{background:#2a0f14;color:#ff9aa6;border:1px dashed #ff5c6c}
+@keyframes pulse{to{transform:scale(1.08)}}
+.mini{display:flex;gap:2px;justify-content:center;margin-top:2px}
+.mini i{display:block;width:12px;height:4px;background:#0c141c;border-radius:2px;overflow:hidden;position:relative}
+.mini i b{position:absolute;left:0;top:0;bottom:0}
+.viewbar{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:3}
+.viewbar button{background:rgba(17,27,38,.88);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800}
+.viewbar button.on{border-color:var(--accent)}
+.hud{position:absolute;right:12px;top:12px;width:250px;background:rgba(12,20,28,.95);border:1px solid var(--accent);border-radius:10px;padding:10px 12px;font-size:12px;z-index:3}
+.hud[hidden]{display:none}
+.hud h4{margin:0 0 6px;font-size:13px}
+.hud .r{margin:6px 0}
+.hud .r div{display:flex;justify-content:space-between}
+.hud .r .v{font-family:var(--mono)}
+.hud .bar{height:5px;background:#0b1118;border-radius:3px;position:relative;margin-top:3px}
+.hud .bar b{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.hud .bar s{position:absolute;top:-3px;width:2px;height:11px;background:var(--warn)}
+.idle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2}
+.idle div{background:rgba(11,17,24,.78);border:1px solid var(--line);border-radius:12px;padding:14px 20px;font-size:15px;font-weight:800;text-align:center;line-height:1.6}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
+.legend3d{position:absolute;left:12px;bottom:12px;background:rgba(12,20,28,.85);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:11.5px;line-height:1.6;z-index:3;max-width:330px}
+
+/* ---------- 첫 화면: 쉬는 시간 교실 ---------- */
+body.prestart main{grid-template-columns:1fr}
+body.prestart aside, body.prestart .tabs{display:none}
+body.prestart #pane-bank{display:none !important}
+body.prestart #pane-sim{display:block !important}
+body:not(.prestart) .titlecard{display:none}
+.titlecard{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);width:min(620px,92%);background:rgba(11,17,24,.86);backdrop-filter:blur(4px);border:1px solid var(--line);border-radius:16px;padding:18px 22px;text-align:center;z-index:4}
+.titlecard h1{margin:4px 0 8px;font-size:26px;letter-spacing:.02em}
+.titlecard p{margin:0 0 14px;font-size:14px;line-height:1.7;color:#c7d5e3}
+.tc-kicker{font-size:12px;color:var(--accent);font-weight:800;letter-spacing:.04em}
+.titlecard .primary{font-size:16px;padding:12px 26px}
+.overlay{position:fixed;inset:0;background:rgba(5,9,14,.84);display:flex;align-items:center;justify-content:center;z-index:10;padding:20px}
+.overlay[hidden]{display:none}
+.modal{width:min(780px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px 26px}
+.modal h1{margin:0 0 8px;font-size:22px}
+.modal h2{margin:16px 0 8px;font-size:15px;color:var(--accent)}
+.modal p{line-height:1.7;margin:6px 0;color:#c7d5e3}
+.clue{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.clue div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55}
+.clue b{font-size:13.5px}
+.primary{background:var(--accent);color:#06231f;border:0;border-radius:10px;padding:10px 18px;font-weight:900}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);padding:9px 16px;border-radius:10px;font-weight:800;font-size:14px;pointer-events:none;opacity:0;transition:opacity .25s;background:#123d2a;color:#b7f7d2;border:1px solid #2f8a5c;z-index:20}
+.toast.show{opacity:1}
+@media (max-width:1050px){main{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<script type="importmap">
+{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}
+</script>
+</head>
+<body class="prestart">
+<div class="app">
+  <header>
+    <div class="brand">AI안경 탐지 연구소<small>AI-CCTV EXAM ROOM SYSTEM · PROTOTYPE v9</small></div>
+    <span class="rec"><i></i>REC</span>
+    <div class="spacer"></div>
+    <span class="chip" id="clock">쉬는 시간 · 시험 10분 전</span>
+    <button class="chip" id="helpBtn">❓ 설명 다시 보기</button>
+  </header>
+  <main>
+    <section class="left">
+      <div class="tabs">
+        <button class="tab on" data-tab="sim" id="simTabBtn">🎥 3D 교실</button>
+        <button class="tab" data-tab="bank" id="bankTabBtn" disabled>📊 데이터뱅크</button>
+        <button class="replaybtn" id="replayTabBtn" disabled>⟲ 리플레이</button>
+        <span class="tabhint" id="tabHint"></span>
+      </div>
+
+      <!-- 데이터뱅크 -->
+      <div class="pane" id="pane-bank" hidden>
+        <div id="bankEmpty" class="bank-empty">아직 기록이 없습니다.<br>오른쪽에서 기준을 정하고 <b>「▶ 시뮬레이션 시작」</b>을 누르면 이 시험의 기록이 여기에 쌓입니다.</div>
+        <div id="bankBody" hidden>
+          <div class="bank-intro">
+            <h2 id="runTitle"></h2>
+            <div class="runbar"><i id="runBar"></i></div>
+            <p>AI안경을 쓴 학생과 <b>억울하게 의심받은</b> 학생만 기록됩니다. 막대가 <b style="color:var(--warn)">주황 기준선</b>을 넘으면 '위험', 회색 띠는 <b>평범한 학생들의 보통 범위</b>예요.</p>
+          </div>
+          <div class="scoreline three">
+            <div class="sc-ai"><b id="bkCaught">0</b><span>🚫 적발한<br>AI안경 학생</span></div>
+            <div class="sc-miss"><b id="bkMissed">?</b><span>❌ 놓친<br>AI안경 학생</span></div>
+            <div class="sc-hon"><b id="bkFalse">0</b><span>😥 억울하게<br>의심받은 학생</span></div>
+          </div>
+          <h3 class="sec">🚨 AI안경 학생 <small>모두 확인 요청해야 해요</small></h3>
+          <div class="cards" id="cardsAi"></div>
+          <h3 class="sec">😥 억울하게 의심받은 정직한 학생 <small>확인 요청하면 안 돼요</small></h3>
+          <div class="cards" id="cardsHonest"></div>
+          <p class="note" id="runRule" style="margin:10px 2px 0"></p>
+        </div>
+      </div>
+
+      <!-- 3D 시뮬레이션 -->
+      <div class="pane" id="pane-sim" hidden>
+        <div class="stage3d" id="stage">
+          <div class="loading" id="loading3d">3D 시험실을 불러오는 중…</div>
+          <div class="labels" id="labels"></div>
+          <div class="viewbar">
+            <button data-view="cam">📷 정면 CCTV 시점</button>
+            <button data-view="top">⬆ 위에서</button>
+            <button data-view="back">⬅ 뒤에서</button>
+            <button data-view="side">↔ 옆에서</button>
+            <button id="barsBtn" class="on">분석값 막대</button>
+            <button id="conesBtn">카메라 시야</button>
+          </div>
+          <div class="hud" id="hud" hidden></div>
+          <div class="titlecard" id="titleCard">
+            <div class="tc-kicker">2027학년도 2학기 기말고사 · 3교시 정보 시험 10분 전</div>
+            <h1>AI안경 탐지 연구소</h1>
+            <p>지금은 쉬는 시간입니다. 이 교실 어딘가에 <b>AI안경</b>을 쓴 학생이 있을지도 모릅니다.<br>겉모습만으로는 알 수 없어요. 여러분이 <b>AI CCTV 시스템</b>을 설계해 찾아내야 합니다.</p>
+            <button class="primary" id="beginBtn">▶ 시뮬레이션 시작</button>
+            <div class="note" style="margin-top:8px">마우스로 교실을 돌려 볼 수 있어요 · 드래그: 회전 · 휠: 확대/축소</div>
+          </div>
+          <div class="legend3d" id="legend3d">🎬 방금 시험의 리플레이입니다 · 📊 <b>데이터뱅크</b> 탭과 오가며 볼 수 있어요<br>✨ 렌즈 반짝임 = 반사광 &nbsp; ♨ 김 = 안경테 온도<br>✋ 안경다리 만지기 = 터치 &nbsp; 👀 눈동자 멈춤 = 시선 고정</div>
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="ptabs">
+        <button class="ptab on" data-ptab="design">🛠 시스템 설계·연습</button>
+        <button class="ptab" data-ptab="eval">🏆 형성평가</button>
+      </div>
+      <div class="ppane" id="ppane-design">
+        <div class="card">
+          <h3>① 센서 기준 설정<small>이 값 이상이면 '위험'</small></h3>
+          <div id="sensors"></div>
+        </div>
+        <div class="card">
+          <h3>② 판단 조건<small>몇 개가 위험하면 확인 요청?</small></h3>
+          <div class="logic">
+            <button data-logic="AND">모두 (AND)</button>
+            <button data-logic="OR">하나라도 (OR)</button>
+            <button data-logic="N">N개 이상</button>
+          </div>
+          <div class="nrow" id="nrow" hidden>위험 센서가 <select id="nSel"></select> 개 이상이면 확인 요청</div>
+          <div class="summary" id="ruleSummary"></div>
+        </div>
+        <div class="card">
+          <h3>③ 연습 시뮬레이션</h3>
+          <div class="runbtns">
+            <button class="b1" id="runPractice">▶ 시뮬레이션 시작<small>시험실 1개(24명) · 15초 · 결과가 데이터뱅크에 기록됩니다 · 횟수 제한 없음</small></button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>④ 연습 결과</h3>
+          <div id="result"><div class="empty">아직 실행 결과가 없습니다.</div></div>
+        </div>
+      </div>
+      <div class="ppane" id="ppane-eval" hidden>
+        <div class="card">
+          <h3>🏆 형성평가 · 시험실 100개<small>학생 2,400명 (AI안경 300명)</small></h3>
+          <div class="note" style="font-size:12.5px">지금 설계한 시스템을 처음 보는 시험실 100개에 적용해 점수와 등급을 받습니다.<br>
+            · 최대 <b>10회</b>까지 도전할 수 있습니다.<br>· 한 번 도전하면 <b>3분</b> 동안 다시 도전할 수 없습니다.<br>· 점수 = 공정성(놓치지 않기) 50 + 인권(억울하게 의심하지 않기) 50</div>
+          <div class="summary" id="evalRule"></div>
+          <div class="attempts" id="attempts"></div>
+          <div class="runbtns"><button class="b3" id="runEval">🏆 형성평가 도전</button></div>
+          <div class="cool" id="cool"></div>
+        </div>
+        <div class="card">
+          <h3>최근 형성평가 결과</h3>
+          <div id="evalResult"><div class="empty">아직 도전 기록이 없습니다. 연습으로 충분히 설계를 다듬은 뒤 도전하세요.</div></div>
+        </div>
+        <div class="card">
+          <h3>도전 기록<small id="bestScore"></small></h3>
+          <div id="evalHist"><div class="empty">-</div></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="overlay" id="intro" hidden>
+  <div class="modal">
+    <h1>AI CCTV 시험 감독 시스템을 설계하라</h1>
+    <p>AI안경은 겉보기에 일반 안경과 똑같아서 사람 눈으로는 구별하기 어렵습니다. 그래서 학교는 시험실 네 모서리에 <b>AI 카메라</b>를 설치했습니다. 카메라 속 인공지능은 모든 학생을 분석해 <b>4가지 값</b>을 측정합니다.</p>
+    <p>여러분은 이 <b>시스템의 설계자</b>입니다. 어떤 값이 얼마 이상일 때 위험으로 볼지, 몇 개가 위험하면 감독관에게 <b>확인 요청</b>을 보낼지 정하세요. 감독관은 시스템이 알려 준 학생만 확인합니다.</p>
+    <h2>AI 카메라가 측정하는 4가지 단서</h2>
+    <div class="clue">
+      <div><b>✨ 렌즈 반사광 (0~100)</b><br>안경 속 초소형 카메라 렌즈는 적외선에 반짝입니다.<br><span style="color:var(--warn)">함정: 블루라이트 코팅 안경도 반짝입니다.</span></div>
+      <div><b>♨ 안경테 온도 (°C)</b><br>안경 속 컴퓨터가 작동하면 안경테가 뜨거워집니다.<br><span style="color:var(--warn)">함정: 더위를 많이 타는 학생도 높습니다.</span></div>
+      <div><b>✋ 안경다리 터치 (회/분)</b><br>AI안경은 안경다리를 만져서 조작합니다.<br><span style="color:var(--warn)">함정: 안경을 습관적으로 만지는 학생도 있습니다.</span></div>
+      <div><b>👀 시선 고정 시간 (초)</b><br>렌즈 속 화면의 답을 읽느라 한곳을 오래 봅니다.<br><span style="color:var(--warn)">함정: 골똘히 생각하는 학생도 한곳을 봅니다.</span></div>
+    </div>
+    <h2>활동 순서</h2>
+    <p>① 오른쪽에서 기준을 정하고 <b>「▶ 시뮬레이션 시작」</b> → ② 시험이 진행되는 15초 동안 <b>데이터뱅크</b>에 적발·놓침·억울한 의심 기록이 쌓이고 → ③ 시험이 끝나면 <b>3D 리플레이</b>로 장면을 다시 보며 기준을 다듬은 뒤 → ④ <b>형성평가</b>(시험실 100개)에 도전합니다.</p>
+    <div style="text-align:right;margin-top:14px"><button class="primary" id="startBtn">시작하기</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="tip" id="tip"></div>
+
+<script>
+const AIG_DATA = (() => {
+  const SENSORS = [
+    {key:'reflect', short:'반', name:'렌즈 반사광', unit:'',    min:0,  max:100, step:1,   th:50,   digits:0, cam:'적외선 카메라', needsFace:true,  sigma:6,    color:'#7dd3fc'},
+    {key:'temp',    short:'온', name:'안경테 온도', unit:'°C', min:29, max:43,  step:0.1, th:35.5, digits:1, cam:'열화상 카메라', needsFace:false, sigma:0.45, color:'#fca5a5'},
+    {key:'touch',   short:'터', name:'안경다리 터치', unit:'회/분', min:0, max:10, step:0.5, th:4, digits:1, cam:'행동 인식 AI', needsFace:false, sigma:0.8, color:'#fcd34d'},
+    {key:'gaze',    short:'시', name:'시선 고정 시간', unit:'초', min:0, max:15, step:0.5, th:6,   digits:1, cam:'시선 추적 AI', needsFace:true,  sigma:1.2,  color:'#c4b5fd'},
+  ];
+  const TYPES = {
+    none:      {label:'안경 안 씀',             ai:false, glasses:false, reflect:[0,8],   temp:[30.5,33], touch:[0,0],     gaze:[1,4]},
+    glasses:   {label:'일반 안경',              ai:false, glasses:true,  reflect:[15,40], temp:[31,34],   touch:[0,3],     gaze:[1,5]},
+    bluelight: {label:'블루라이트 코팅 안경',   ai:false, glasses:true,  reflect:[55,80], temp:[31,34],   touch:[0,2.5],   gaze:[1,5],  counter:'reflect'},
+    hot:       {label:'더위를 많이 타는 학생',  ai:false, glasses:true,  reflect:[15,40], temp:[35,37.5], touch:[1.5,4.5], gaze:[1,4],  counter:'temp'},
+    habit:     {label:'안경을 자주 만지는 습관', ai:false, glasses:true,  reflect:[15,40], temp:[31,34],   touch:[4,8],     gaze:[1,5],  counter:'touch'},
+    thinker:   {label:'골똘히 생각하는 학생',   ai:false, glasses:true,  reflect:[10,40], temp:[31,34],   touch:[0,2],     gaze:[6,11], counter:'gaze'},
+    ai_active: {label:'AI안경 (계속 사용)',     ai:true,  glasses:true,  reflect:[65,92], temp:[37,41],   touch:[4,9],     gaze:[7,13]},
+    ai_standby:{label:'AI안경 (가끔 사용)',     ai:true,  glasses:true,  reflect:[52,75], temp:[34,36],   touch:[2.5,4.5], gaze:[4,7]},
+  };
+  const ROOM_MIX = {ai_active:2, ai_standby:1, bluelight:2, hot:2, habit:2, thinker:2, glasses:7, none:6}; // 24명
+  const WINDOW = 6;      // AI는 최근 3초(0.5초×6회) 평균으로 판단
+  const DURATION = 60;   // 한 번의 시험 = 분석 60회(시뮬레이션 30초)
+  const CAMS = [
+    {id:'CAM-1', name:'정면 왼쪽', x:52,  y:118, front:true},
+    {id:'CAM-2', name:'정면 오른쪽', x:908, y:118, front:true},
+    {id:'CAM-3', name:'후면 왼쪽', x:52,  y:640, front:false},
+    {id:'CAM-4', name:'후면 오른쪽', x:908, y:640, front:false},
+  ];
+  function seatPos(i){ const col=i%6,row=Math.floor(i/6); return {x:135+col*138, y:216+row*122}; }
+  // 얼굴이 필요한 분석(반사광·시선)은 정면 카메라만 가능 → 뒷자리일수록 측정이 흐려짐
+  function seatQuality(i){
+    const p=seatPos(i), q={};
+    SENSORS.forEach(s=>{
+      const cams=CAMS.filter(c=>!s.needsFace||c.front);
+      const d=Math.min(...cams.map(c=>Math.hypot(c.x-p.x,c.y-p.y)));
+      q[s.key]=0.7+d/520;
+    });
+    return q;
+  }
+
+  function rng(seed){ let a=seed>>>0; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+  function gauss(r){ let u=0,v=0; while(!u)u=r(); while(!v)v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+  const uni=(r,[a,b])=>a+(b-a)*r();
+
+  function createRoom(seed, mix=ROOM_MIX){
+    const r=rng(seed), types=[];
+    for(const [k,n] of Object.entries(mix)) for(let i=0;i<n;i++) types.push(k);
+    for(let i=types.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [types[i],types[j]]=[types[j],types[i]]; }
+    return types.map((type,i)=>{
+      const T=TYPES[type], base={};
+      SENSORS.forEach(s=>base[s.key]=uni(r,T[s.key]));
+      return {seat:i+1, type, ai:T.ai, glasses:T.glasses, base, q:seatQuality(i), hue:Math.floor(r()*360)};
+    });
+  }
+  function measure(student, r){
+    const out={};
+    SENSORS.forEach(s=>{
+      let v=student.base[s.key]+gauss(r)*s.sigma*(student.q?.[s.key]||1);
+      if(s.key==='touch' && !student.glasses) v=0;
+      v=Math.max(s.min,Math.min(s.max,v));
+      out[s.key]=s.key==='touch'?Math.round(v):v;
+    });
+    return out;
+  }
+  function average(list){ const o={}; SENSORS.forEach(s=>o[s.key]=list.reduce((a,v)=>a+v[s.key],0)/list.length); return o; }
+
+  /* 규칙(rule) = { enabled:{reflect:true,...}, th:{reflect:50,...}, logic:'AND'|'OR'|'N', n:2 } */
+  function dangerFlags(values, rule){ return SENSORS.map(s=> rule.enabled[s.key] && values[s.key]>=rule.th[s.key] ? 1 : 0); }
+  function requiredCount(rule){
+    const on=SENSORS.filter(s=>rule.enabled[s.key]).length;
+    if(on===0) return Infinity;
+    return rule.logic==='AND'?on : rule.logic==='OR'?1 : Math.min(rule.n,on);
+  }
+  function shouldRequest(values, rule){ return dangerFlags(values,rule).reduce((a,b)=>a+b,0) >= requiredCount(rule); }
+
+  // 시험실 1개를 끝까지 분석: 학생마다 확인 요청 여부와 처음 요청된 시점을 돌려줌
+  function runRoom(seed, rule){
+    const room=createRoom(seed), r=rng(seed*13+7);
+    const hist=room.map(()=>[]), firstHit=room.map(()=>null);
+    const timeline=[];
+    for(let t=0;t<DURATION;t++){
+      const frame=room.map((s,i)=>{
+        hist[i].push(measure(s,r)); if(hist[i].length>WINDOW) hist[i].shift();
+        const avg=average(hist[i]);
+        if(firstHit[i]===null && hist[i].length>=Math.min(WINDOW,3) && shouldRequest(avg,rule)) firstHit[i]=t;
+        return avg;
+      });
+      timeline.push(frame);
+    }
+    return {room, firstHit, timeline};
+  }
+
+  /* 점수(설계 결정): 공정성 50 + 인권 50
+   *  - 놓침률 40%면 공정성 0점, 억울한 의심 비율 40%면 인권 0점(대칭)
+   *  - 네팔 홍수는 인명 피해라 '놓침'에 더 큰 비중을 두었지만, 시험에서는 두 실패 모두
+   *    사람의 권리를 침해하므로 같은 무게로 둔다. 이 결정 자체가 수업 토론 주제.
+   */
+  function scoreOf(stats){
+    const missRate=stats.ai?stats.missed/stats.ai:0, falseRate=stats.honest?stats.falseFlag/stats.honest:0;
+    const fairness=50*Math.max(0,1-missRate/0.4), rights=50*Math.max(0,1-falseRate/0.4);
+    const score=Math.round((fairness+rights)*10)/10;
+    let rank=score>=97?'LEGEND':score>=90?'S':score>=80?'A':score>=65?'B':score>=50?'C':'D';
+    return {missRate,falseRate,fairness,rights,score,rank};
+  }
+  function evaluate(rule, seeds){
+    const byType={}; const stats={ai:0,missed:0,caught:0,honest:0,falseFlag:0};
+    seeds.forEach(seed=>{
+      const {room,firstHit}=runRoom(seed,rule);
+      room.forEach((s,i)=>{
+        const hit=firstHit[i]!==null;
+        byType[s.type]=byType[s.type]||{n:0,hit:0}; byType[s.type].n++; if(hit) byType[s.type].hit++;
+        if(s.ai){ stats.ai++; hit?stats.caught++:stats.missed++; } else { stats.honest++; if(hit) stats.falseFlag++; }
+      });
+    });
+    return {stats, byType, ...scoreOf(stats)};
+  }
+  const defaultRule=()=>({enabled:Object.fromEntries(SENSORS.map(s=>[s.key,true])), th:Object.fromEntries(SENSORS.map(s=>[s.key,s.th])), logic:'OR', n:2});
+  return {SENSORS,TYPES,ROOM_MIX,WINDOW,DURATION,CAMS,seatPos,rng,createRoom,measure,average,dangerFlags,requiredCount,shouldRequest,runRoom,evaluate,scoreOf,defaultRule};
+})();
+window.AIG_DATA = AIG_DATA;
+</script>
+
+<script>
+/* =========================================================================
+ * 공통 UI: 규칙 설정 · 지난 시험 기록 · 결과 · 형성평가
+ * ========================================================================= */
+const S=AIG_DATA.SENSORS, $=id=>document.getElementById(id);
+const rule=AIG_DATA.defaultRule();
+window.rule=rule;
+const SEEDS100=Array.from({length:100},(_,i)=>1001+i); // 형성평가용 고정 시험실 100개(모든 학생이 같은 조건)
+const fmt=(s,v)=>(s.digits?(+v).toFixed(s.digits):Math.round(v))+s.unit;
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),1800); }
+const ICON={reflect:'✨',temp:'♨',touch:'✋',gaze:'👀'};
+
+/* ---------- ① 센서 기준 ---------- */
+$('sensors').innerHTML=S.map(s=>`
+  <div class="sensor" id="sen-${s.key}">
+    <div class="row"><label><input type="checkbox" data-en="${s.key}" checked> ${ICON[s.key]} ${s.name}</label><span class="val" id="v-${s.key}"></span></div>
+    <input type="range" id="rg-${s.key}" data-th="${s.key}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.th}">
+    <div class="desc">${s.cam}${s.needsFace?' · 정면 카메라만 측정':''}</div>
+  </div>`).join('');
+$('sensors').addEventListener('input',e=>{
+  const k=e.target.dataset.th, en=e.target.dataset.en;
+  if(k) rule.th[k]=+e.target.value;
+  if(en) rule.enabled[en]=e.target.checked;
+  syncRule();
+});
+document.querySelectorAll('[data-logic]').forEach(b=>b.addEventListener('click',()=>{ rule.logic=b.dataset.logic; syncRule(); }));
+$('nSel').addEventListener('change',e=>{ rule.n=+e.target.value; syncRule(); });
+function setThreshold(key,val){ rule.th[key]=val; $('rg-'+key).value=val; syncRule(); }
+
+function ruleText(r){
+  const on=S.filter(s=>r.enabled[s.key]);
+  const need=r.logic==='AND'?'모두':r.logic==='OR'?'하나라도':`${Math.min(r.n,on.length)}개 이상`;
+  return on.map(s=>`${s.name} ≥ ${fmt(s,r.th[s.key])}`).join(', ')+` → <b>${need}</b>`;
+}
+function syncRule(){
+  const on=S.filter(s=>rule.enabled[s.key]);
+  S.forEach(s=>{
+    const v=$('v-'+s.key); v.textContent=rule.enabled[s.key]?`${fmt(s,rule.th[s.key])} 이상`:'사용 안 함';
+    v.classList.toggle('off',!rule.enabled[s.key]); $('sen-'+s.key).classList.toggle('disabled',!rule.enabled[s.key]);
+  });
+  document.querySelectorAll('[data-logic]').forEach(b=>b.classList.toggle('on',b.dataset.logic===rule.logic));
+  $('nrow').hidden=rule.logic!=='N';
+  const maxN=Math.max(1,on.length); if(rule.n>maxN) rule.n=maxN;
+  $('nSel').innerHTML=Array.from({length:maxN},(_,i)=>`<option ${i+1===rule.n?'selected':''}>${i+1}</option>`).join('');
+  const need=AIG_DATA.requiredCount(rule);
+  $('ruleSummary').innerHTML = on.length===0
+    ? '<span style="color:var(--danger)">센서를 하나 이상 사용해야 합니다.</span>'
+    : `사용 센서 <b>${on.length}개</b> 중 <b style="color:var(--warn)">${need}개 이상</b> 위험하면 감독관에게 확인 요청`;
+  $('runPractice').disabled=on.length===0||PHASE==='running';
+  renderBank(); renderEval();
+}
+
+/* ---------- 탭 ---------- */
+function showTab(name){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===name));
+  $('pane-sim').hidden=name!=='sim'; $('pane-bank').hidden=name!=='bank';
+  window.dispatchEvent(new Event('resize'));
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
+
+/* =========================================================================
+ * 시뮬레이션 실행 + 데이터뱅크
+ *  - 「시뮬레이션 시작」→ 시험실 1개(24명)를 15초 동안 진행. 이때 3D는 보이지 않고 데이터뱅크만 보임
+ *  - 데이터뱅크에는 '이번 시뮬레이션'의 기록만: AI안경 학생(적발/놓침) + 억울하게 의심받은 정직한 학생
+ *  - 시뮬레이션이 끝나면 3D 리플레이 탭이 열려 데이터뱅크와 오갈 수 있음
+ * ========================================================================= */
+const SIM_SEC=15;                 // 시험 45분 = 시뮬레이션 15초
+let RUN=null, runNo=0, PHASE='break';   // break(쉬는 시간) → running(시험 중) → ready(리플레이 가능)
+window.getRun=()=>RUN;
+const NORMAL=AIG_DATA.TYPES.glasses; // 평범한(일반 안경) 학생의 보통 범위
+const SHORT={reflect:'✨ 반사광',temp:'♨ 온도',touch:'✋ 터치',gaze:'👀 시선'};
+const examMin=step=>Math.round((step+1)/AIG_DATA.DURATION*45);
+
+function setTabs(){
+  const sim=$('simTabBtn'), bank=$('bankTabBtn'), rp=$('replayTabBtn');
+  sim.disabled = PHASE==='running'; bank.disabled = !RUN;
+  sim.title = PHASE==='running' ? '실제 시험 중에는 3D 교실을 볼 수 없어요. AI 탐지기의 데이터로만 판단합니다.' : '';
+  bank.title = !RUN ? '시뮬레이션을 실행하면 기록이 쌓입니다' : '';
+  rp.disabled = !(RUN && RUN.done) || PHASE==='running' || PHASE==='replay';
+  rp.classList.toggle('playing',PHASE==='replay');
+  if(PHASE!=='replay') rp.textContent='⟲ 리플레이';
+  $('tabHint').textContent = !RUN ? '🔒 데이터뱅크는 「▶ 시뮬레이션 시작」을 누르면 열립니다'
+    : PHASE==='running' ? '⏳ 시험 진행 중 · AI 탐지기 데이터만 볼 수 있어요'
+    : PHASE==='replay' ? '🎬 리플레이 중 · 3D 교실과 데이터뱅크를 자유롭게 오가며 보세요' : '';
+}
+function startRun(){
+  if(PHASE==='running') return;
+  REPLAY=null;
+  const seed=Math.floor(Math.random()*1e9), snap=JSON.parse(JSON.stringify(rule));
+  RUN={no:++runNo, seed, rule:snap, ...AIG_DATA.runRoom(seed,snap), start:performance.now(), step:-1, done:false, vStep:-1, vDone:false};
+  PHASE='running'; setTabs(); showTab('bank');
+  $('runPractice').disabled=true;
+  $('result').innerHTML='<div class="empty">시험 진행 중… 데이터뱅크에 기록이 쌓이고 있어요.</div>';
+  window.dispatchEvent(new CustomEvent('aig-run-start'));
+  renderBank(); requestAnimationFrame(runLoop);
+}
+function runLoop(){
+  if(!RUN||RUN.done) return;
+  const el=(performance.now()-RUN.start)/1000, step=Math.min(AIG_DATA.DURATION-1,Math.floor(el/SIM_SEC*AIG_DATA.DURATION));
+  const remain=Math.max(0,45-el/SIM_SEC*45);
+  $('clock').textContent=`남은 시험 시간 ${String(Math.floor(remain)).padStart(2,'0')}:${String(Math.floor((remain%1)*60)).padStart(2,'0')}`;
+  $('runBar').style.width=Math.min(100,el/SIM_SEC*100)+'%';
+  if(step!==RUN.step){ RUN.step=RUN.vStep=step; renderBank(); }
+  if(el>=SIM_SEC) finishRun(); else requestAnimationFrame(runLoop);
+}
+function finishRun(){
+  RUN.done=RUN.vDone=true; RUN.step=RUN.vStep=AIG_DATA.DURATION-1; PHASE='ready'; setTabs();
+  $('clock').textContent='시험 종료';
+  const stats={ai:0,missed:0,caught:0,honest:0,falseFlag:0}, byType={};
+  RUN.room.forEach((s,i)=>{ const hit=RUN.firstHit[i]!==null; byType[s.type]=byType[s.type]||{n:0,hit:0}; byType[s.type].n++; if(hit)byType[s.type].hit++;
+    if(s.ai){stats.ai++; hit?stats.caught++:stats.missed++;} else {stats.honest++; if(hit)stats.falseFlag++;} });
+  RUN.stats=stats; window.showPractice(stats,byType); syncRule();
+  $('simTabBtn').classList.add('new'); setTimeout(()=>$('simTabBtn').classList.remove('new'),3200);
+  window.dispatchEvent(new CustomEvent('aig-run-done'));
+}
+/* ---------- 리플레이: 시계는 화면 전환과 상관없이 15초 동안 계속 흐름 ---------- */
+let REPLAY=null;
+window.getReplay=()=>REPLAY&&PHASE==='replay'?{t:Math.min(SIM_SEC,(performance.now()-REPLAY.start)/1000), run:RUN}:null;
+function startReplay(){
+  if(!RUN||!RUN.done||PHASE==='running') return;
+  REPLAY={start:performance.now()}; PHASE='replay'; RUN.vStep=-1; RUN.vDone=false; setTabs();
+  $('bankBody').dataset.key=''; renderBank();
+  window.dispatchEvent(new CustomEvent('aig-replay-start'));
+  requestAnimationFrame(replayLoop);
+}
+function replayLoop(){
+  if(PHASE!=='replay'||!REPLAY) return;
+  const el=(performance.now()-REPLAY.start)/1000, step=Math.min(AIG_DATA.DURATION-1,Math.floor(el/SIM_SEC*AIG_DATA.DURATION));
+  const remain=Math.max(0,45-el/SIM_SEC*45);
+  $('clock').textContent=`리플레이 · 남은 시험 시간 ${String(Math.floor(remain)).padStart(2,'0')}:${String(Math.floor((remain%1)*60)).padStart(2,'0')}`;
+  $('runBar').style.width=Math.min(100,el/SIM_SEC*100)+'%';
+  $('replayTabBtn').textContent=`🎬 재생 중 ${Math.max(0,Math.ceil(SIM_SEC-el))}초`;
+  if(step!==RUN.vStep){ RUN.vStep=step; renderBank(); }
+  if(el>=SIM_SEC){ RUN.vStep=AIG_DATA.DURATION-1; RUN.vDone=true; PHASE='ready'; REPLAY=null; $('clock').textContent='리플레이 끝'; setTabs(); renderBank();
+    window.dispatchEvent(new CustomEvent('aig-replay-end')); return; }
+  requestAnimationFrame(replayLoop);
+}
+$('replayTabBtn').addEventListener('click',startReplay);
+
+// 놓친 학생은 '가장 의심스러웠던 순간'(위험 센서가 가장 많았던 순간)의 값을 보여 줌
+function peakFrame(i){
+  let best=0,bs=-1; RUN.timeline.forEach((fr,t)=>{ const v=fr[i], f=AIG_DATA.dangerFlags(v,RUN.rule);
+    const sc=f.reduce((a,c)=>a+c,0)*10+S.reduce((a,s)=>a+(v[s.key]-s.min)/(s.max-s.min),0); if(sc>bs){bs=sc;best=t;} });
+  return best;
+}
+function caseCard(c){
+  const r=RUN.rule, pct=(s,v)=>Math.max(0,Math.min(100,(v-s.min)/(s.max-s.min)*100));
+  const f=AIG_DATA.dangerFlags(c.v,r), n=f.reduce((a,b)=>a+b,0);
+  const map={caught:['good','🚫 적발 · 퇴장'],missed:['bad','❌ 놓침'],false:['warn','😥 억울한 의심']}, [cls,badge]=map[c.kind];
+  const rows=S.map((s,k)=>{ const on=r.enabled[s.key], nr=NORMAL[s.key];
+    return `<div class="mrow ${on?'':'off'}"><span class="nm">${SHORT[s.key]}</span>
+      <div class="track"><div class="norm" style="left:${pct(s,nr[0])}%;width:${pct(s,nr[1])-pct(s,nr[0])}%"></div>
+        <div class="fill ${f[k]?'hot':''}" style="width:${pct(s,c.v[s.key])}%"></div>${on?`<div class="th" style="left:calc(${pct(s,r.th[s.key])}% - 1px)"></div>`:''}</div>
+      <span class="val ${f[k]?'hot':''}">${fmt(s,c.v[s.key])}</span></div>`; }).join('');
+  const when=c.kind==='missed'?`가장 의심스러웠던 순간 (시험 ${examMin(c.t)}분)`:`확인 요청 순간 (시험 ${examMin(c.t)}분)`;
+  return `<div class="case ${cls} pop"><div class="ch"><div><b>좌석 ${String(c.seat).padStart(2,'0')} · ${AIG_DATA.TYPES[c.type].label}</b><small>${when} · 위험 센서 ${n}개</small></div><span class="badge ${cls}">${badge}</span></div>${rows}</div>`;
+}
+function renderBank(){
+  if(!$('cardsAi')) return;
+  if(!RUN){ $('bankBody').hidden=true; $('bankEmpty').hidden=false; return; }
+  $('bankBody').hidden=false; $('bankEmpty').hidden=true;
+  const cases=[];
+  RUN.room.forEach((s,i)=>{
+    const h=RUN.firstHit[i];
+    if(h!==null && h<=RUN.vStep) cases.push({seat:i+1,type:s.type,ai:s.ai,kind:s.ai?'caught':'false',t:h,v:RUN.timeline[h][i]});
+    else if(RUN.vDone && s.ai){ const t=peakFrame(i); cases.push({seat:i+1,type:s.type,ai:true,kind:'missed',t,v:RUN.timeline[t][i]}); }
+  });
+  const ai=cases.filter(c=>c.ai), hon=cases.filter(c=>!c.ai);
+  const key=cases.map(c=>c.seat+c.kind).join()+(RUN.vDone?'|done':'')+RUN.no+PHASE;
+  $('runTitle').innerHTML=`📊 데이터뱅크 · 시험 #${RUN.no} ${PHASE==='replay'?'리플레이 <span class="live">● 재생 중</span>':'기록 '+(RUN.vDone?'<span class="done">시험 종료</span>':'<span class="live">● 기록 중</span>')}`;
+  $('runRule').innerHTML='이 시험에 적용한 설계: '+ruleText(RUN.rule);
+  $('runBar').parentElement.hidden=RUN.vDone;
+  $('bkCaught').textContent=ai.filter(c=>c.kind==='caught').length+(RUN.vDone?`/${RUN.stats.ai}`:'');
+  $('bkMissed').textContent=RUN.vDone?RUN.stats.missed:'?';
+  $('bkFalse').textContent=hon.length;
+  if($('bankBody').dataset.key!==key){ // 새 기록이 생겼을 때만 다시 그림
+    $('bankBody').dataset.key=key;
+    $('cardsAi').innerHTML=ai.length?ai.sort((a,b)=>a.t-b.t).map(caseCard).join(''):`<div class="empty">${RUN.vDone?'':'아직 적발된 학생이 없습니다. 시험이 끝나면 놓친 AI안경 학생도 공개됩니다.'}</div>`;
+    $('cardsHonest').innerHTML=hon.length?hon.sort((a,b)=>a.t-b.t).map(caseCard).join(''):`<div class="empty">억울하게 의심받은 학생이 ${RUN.vDone?'없습니다 👏':'아직 없습니다.'}</div>`;
+  }
+}
+
+/* ---------- 결과 표시 ---------- */
+function causeHTML(byType){
+  const causes=[];
+  Object.entries(byType).forEach(([type,c])=>{
+    const T=AIG_DATA.TYPES[type];
+    if(T.ai && c.hit<c.n) causes.push(`❌ <b>${T.label}</b> ${c.n}명 중 <b>${c.n-c.hit}명 놓침</b>`);
+    if(!T.ai && c.hit>0){ const sen=T.counter?S.find(s=>s.key===T.counter).name:'측정 오차';
+      causes.push(`😥 <b>${T.label}</b> ${c.n}명 중 <b>${c.hit}명 억울한 의심</b> <span class="note">(${sen} 확인)</span>`); }
+  });
+  return `<div class="cause"><b>원인 분석</b>`+(causes.length?'<ul style="margin:4px 0 0;padding-left:18px">'+causes.map(c=>'<li>'+c+'</li>').join('')+'</ul>':'<br>놓침도 억울한 의심도 없습니다! 👏')+'</div>';
+}
+function countsHTML(st){
+  return `<div class="res-grid">
+      <div><b style="color:var(--ok)">${st.caught}/${st.ai}</b><span>AI안경 적발</span></div>
+      <div><b style="color:var(--danger)">${st.missed}</b><span>놓친 AI안경</span></div>
+      <div><b style="color:var(--warn)">${st.falseFlag}</b><span>억울한 의심</span></div></div>`;
+}
+const RANK_DESC={LEGEND:'AI안경을 거의 놓치지 않으면서 정직한 학생도 의심하지 않는 최상위 시스템입니다.',S:'매우 안정적인 시스템입니다.',A:'좋은 시스템입니다. 놓침이나 억울한 의심의 원인을 조금 더 찾아보세요.',B:'기본 성능은 확보했습니다. 어떤 학생이 잘못 판단되는지 확인해 보세요.',C:'한쪽 실패가 큽니다. 기준값과 판단 조건을 다시 설계해 보세요.',D:'시스템을 다시 설계해야 합니다.'};
+window.showPractice=function(stats,byType){
+  $('result').innerHTML=`<div class="note" style="margin-bottom:6px">시험실 1개 · 학생 24명 · 연습 결과는 시험실마다 달라집니다. 점수와 등급은 형성평가에서 받습니다.</div>`
+    +countsHTML(stats)+causeHTML(byType);
+};
+
+/* ---------- 형성평가: 시험실 100개, 최대 10회, 3분 대기 ----------
+ * 지금은 로그인 전 단계라 도전 기록을 이 브라우저(localStorage)에만 저장한다.
+ * (로그인·서버 저장 기능을 붙일 때 서버 기록으로 옮겨 우회를 막을 예정)
+ */
+const EVAL_MAX=10, EVAL_COOLDOWN=3*60*1000, EVAL_KEY='aiglass.eval.v1';
+let evalState=(()=>{ try{ return JSON.parse(localStorage.getItem(EVAL_KEY))||{history:[]}; }catch(e){ return {history:[]}; } })();
+function saveEval(){ try{ localStorage.setItem(EVAL_KEY,JSON.stringify(evalState)); }catch(e){} }
+function cooldownLeft(){ const last=evalState.history[evalState.history.length-1]; return last?Math.max(0,last.at+EVAL_COOLDOWN-Date.now()):0; }
+let evalArmed=0;
+function renderEval(){
+  if(typeof evalState==='undefined') return;
+  const used=evalState.history.length, left=cooldownLeft(), on=S.some(s=>rule.enabled[s.key]);
+  $('evalRule').innerHTML='<b>도전할 설계</b><br>'+(on?ruleText(rule):'<span style="color:var(--danger)">센서를 하나 이상 사용해야 합니다.</span>')+
+    '<br><span class="note">설계는 「시스템 설계·연습」 탭에서 바꿀 수 있습니다.</span>';
+  $('attempts').innerHTML=Array.from({length:EVAL_MAX},(_,i)=>`<i class="${i<used?'used':''}" title="${i<used?'사용함':'남음'}"></i>`).join('');
+  const btn=$('runEval');
+  if(evalArmed) return;
+  if(used>=EVAL_MAX){ btn.disabled=true; btn.innerHTML='도전 횟수를 모두 사용했습니다'; $('cool').textContent=''; }
+  else if(left>0){ btn.disabled=true; btn.innerHTML=`🏆 형성평가 도전 <small>${EVAL_MAX-used}회 남음</small>`;
+    const sec=Math.ceil(left/1000); $('cool').textContent=`⏳ 다음 도전까지 ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`; }
+  else { btn.disabled=!on; btn.innerHTML=`🏆 형성평가 도전 <small>${EVAL_MAX-used}회 남음 · 도전 후 3분 동안 다시 도전할 수 없습니다</small>`; $('cool').textContent=''; }
+  const hist=evalState.history;
+  if(hist.length){
+    const best=hist.reduce((a,b)=>b.score>a.score?b:a);
+    $('bestScore').textContent=`최고 ${best.score}점 (${best.rank})`;
+    $('evalHist').innerHTML='<table class="hist"><thead><tr><th>회차</th><th>점수</th><th>등급</th><th>설계</th></tr></thead><tbody>'+
+      hist.map((x,i)=>`<tr><td>${i+1}</td><td class="num">${x.score}</td><td>${x.rank}</td><td style="white-space:normal">${x.ruleText}</td></tr>`).reverse().join('')+'</tbody></table>';
+  }
+}
+function showEval(ev, at){
+  $('evalResult').innerHTML=`<div class="note" style="margin-bottom:6px">${new Date(at).toLocaleTimeString('ko-KR')} 도전 · 시험실 100개 · 학생 2,400명 (AI안경 300명)</div>`+countsHTML(ev.stats)+
+    `<div class="grade"><div class="g ${ev.rank}">${ev.rank}</div><div class="sc"><b style="font-size:17px">${ev.score}점</b> / 100<br>공정성 ${ev.fairness.toFixed(1)} + 인권 ${ev.rights.toFixed(1)}</div></div>`+
+    `<div class="note">${RANK_DESC[ev.rank]}</div>`+causeHTML(ev.byType);
+}
+$('runEval').addEventListener('click',()=>{
+  if(evalState.history.length>=EVAL_MAX || cooldownLeft()>0) return;
+  // 페이지 안 확인 단계(브라우저 confirm 창 대신): 4초 안에 한 번 더 눌러야 실행
+  if(!evalArmed || Date.now()-evalArmed>4000){
+    evalArmed=Date.now(); $('runEval').innerHTML=`정말 도전할까요? <small>한 번 더 누르면 ${EVAL_MAX-evalState.history.length}회 중 1회를 사용합니다</small>`;
+    setTimeout(()=>{ if(evalArmed && Date.now()-evalArmed>=4000){ evalArmed=0; renderEval(); } },4100);
+    return;
+  }
+  evalArmed=0; $('runEval').disabled=true; $('runEval').textContent='검증 중…';
+  setTimeout(()=>{
+    const snap=JSON.parse(JSON.stringify(rule)), ev=AIG_DATA.evaluate(snap,SEEDS100), at=Date.now();
+    evalState.history.push({at, rule:snap, ruleText:ruleText(snap), score:ev.score, rank:ev.rank, stats:ev.stats, byType:ev.byType});
+    saveEval(); showEval(ev,at); renderEval();
+    if(ev.rank==='LEGEND') toast('🏆 LEGEND 달성!');
+  },30);
+});
+document.querySelectorAll('.ptab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.ptab').forEach(x=>x.classList.toggle('on',x===t));
+  $('ppane-design').hidden=t.dataset.ptab!=='design'; $('ppane-eval').hidden=t.dataset.ptab!=='eval';
+  renderEval();
+}));
+setInterval(()=>{ if(!$('ppane-eval').hidden || cooldownLeft()>0) renderEval(); },1000);
+(()=>{ const h=evalState.history; if(h.length){ const x=h[h.length-1]; showEval({...x,...AIG_DATA.scoreOf(x.stats)},x.at); } })();
+
+$('beginBtn').addEventListener('click',()=>$('intro').hidden=false);
+$('runPractice').addEventListener('click',startRun);
+$('startBtn').addEventListener('click',()=>{
+  $('intro').hidden=true;
+  if(document.body.classList.contains('prestart')){   // 시작하기 → 쉬는 시간은 계속, 설계 패널이 열림
+    document.body.classList.remove('prestart'); setTabs(); showTab('sim');
+  }
+});
+$('helpBtn').addEventListener('click',()=>$('intro').hidden=false);
+syncRule();
+</script>
+
+<script type="module">
+/* =========================================================================
+ * 3D 시험실 (three.js) — v5 사실적 표현
+ *  - 사실적 조명: ACES 톤매핑 + 실내 환경광(RoomEnvironment) + 창문 햇빛 그림자 + 천장 형광등
+ *  - 절차적 텍스처: 바닥 타일, 책상 나뭇결, 칠판 분필 자국, 벽 페인트
+ *  - 학생 유형별 행동: 렌즈 반짝임(반사광) · 김(안경테 온도) · 안경다리 만지기(터치) · 눈동자 멈춤(시선 고정)
+ *  - 행동의 크기는 AI 카메라 분석값(시뮬레이션 데이터)에 비례
+ * ========================================================================= */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const D=window.AIG_DATA, S=D.SENSORS, $=id=>document.getElementById(id);
+const stage=$('stage');
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+stage.prepend(renderer.domElement);
+$('loading3d')?.remove();
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#1a2129');
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+const camera=new THREE.PerspectiveCamera(42,1,0.03,100);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.maxPolarAngle=Math.PI*0.495; controls.minDistance=0.6; controls.maxDistance=20;
+
+/* ---------- 절차적 텍스처 ---------- */
+function canvasTex(w,h,draw,repeat){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8;
+  if(repeat){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(...repeat); } return t; }
+function noise(g,w,h,n,alpha,light){ for(let i=0;i<n;i++){ const v=light?255:0; g.fillStyle=`rgba(${v},${v},${v},${Math.random()*alpha})`; g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1+Math.random()*2); } }
+const floorTex=canvasTex(512,512,(g,w,h)=>{
+  g.fillStyle='#c8c1b3'; g.fillRect(0,0,w,h);
+  for(let y=0;y<2;y++) for(let x=0;x<2;x++){ const t=(x+y)%2?0:6; g.fillStyle=`rgb(${200-t},${193-t},${180-t})`; g.fillRect(x*256+1,y*256+1,254,254); }
+  noise(g,w,h,9000,.07,false); noise(g,w,h,3000,.06,true);
+  g.strokeStyle='rgba(90,80,70,.35)'; g.lineWidth=2; for(let k=0;k<=2;k++){ g.beginPath(); g.moveTo(k*256,0); g.lineTo(k*256,h); g.moveTo(0,k*256); g.lineTo(w,k*256); g.stroke(); }
+},[9,8]);
+const woodTex=canvasTex(512,256,(g,w,h)=>{
+  g.fillStyle='#c79f6e'; g.fillRect(0,0,w,h);
+  for(let i=0;i<90;i++){ const y=Math.random()*h, a=.05+Math.random()*.12; g.strokeStyle=`rgba(110,70,35,${a})`; g.lineWidth=.6+Math.random()*1.6;
+    g.beginPath(); g.moveTo(0,y); for(let x=0;x<=w;x+=16) g.lineTo(x,y+Math.sin(x*.02+i)*3+Math.sin(x*.005+i*2)*5); g.stroke(); }
+  noise(g,w,h,4000,.05,false);
+});
+const boardTex=canvasTex(1024,320,(g,w,h)=>{
+  g.fillStyle='#2c4a3f'; g.fillRect(0,0,w,h);
+  for(let i=0;i<60;i++){ g.fillStyle=`rgba(255,255,255,${Math.random()*.035})`; g.beginPath(); g.ellipse(Math.random()*w,Math.random()*h,40+Math.random()*120,10+Math.random()*30,Math.random(),0,Math.PI*2); g.fill(); }
+  g.fillStyle='rgba(240,240,230,.88)'; g.font='600 46px "Nanum Pen Script","Gaegu",cursive,sans-serif'; g.textAlign='left';
+  g.fillText('2027학년도 2학기 기말고사',60,90); g.font='600 40px "Nanum Pen Script","Gaegu",cursive,sans-serif';
+  g.fillText('3교시  정보  (45분)',60,160); g.fillText('※ 휴대전화·스마트기기 제출',60,230); g.fillText('※ AI 기기 반입 시 부정행위',60,290);
+  g.textAlign='right'; g.fillText('12월 8일 (화)',w-60,90);
+});
+const wallTex=canvasTex(256,256,(g,w,h)=>{ g.fillStyle='#e7e3da'; g.fillRect(0,0,w,h); noise(g,w,h,2500,.035,false); },[6,2]);
+const lowerWallTex=canvasTex(256,256,(g,w,h)=>{ g.fillStyle='#9fb3ad'; g.fillRect(0,0,w,h); noise(g,w,h,2500,.04,false); },[6,1]);
+const skyTex=canvasTex(64,256,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#cfe6ff'); gr.addColorStop(.7,'#eef6ff'); gr.addColorStop(1,'#dfe9e0'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
+
+const M=(o)=>new THREE.MeshStandardMaterial({roughness:.8,metalness:0,...o});
+const MAT={
+  floor:M({map:floorTex,roughness:.55}), wall:M({map:wallTex,roughness:.95}), lower:M({map:lowerWallTex,roughness:.85}),
+  wood:M({map:woodTex,roughness:.55}), metal:M({color:'#8d969e',metalness:.75,roughness:.35}), darkMetal:M({color:'#4b525a',metalness:.6,roughness:.45}),
+  board:M({map:boardTex,roughness:.92}), frame:M({color:'#7b6a55',roughness:.6}), ceiling:M({color:'#f2f1ec',roughness:1}),
+  paper:M({color:'#f6f4ee',roughness:.9}), white:M({color:'#f5f5f2'}),
+};
+
+/* ---------- 교실: 벽은 면마다 따로(안쪽에서만 보임) → 바닥과 겹치지 않아 깜빡임 없음 ---------- */
+const ROOM={w:11.4,d:10.4,h:3.1};
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w,ROOM.d),MAT.floor); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+function wall(w,h,mat,pos,rotY,y0=0){ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat); m.position.set(pos[0],y0+h/2,pos[1]); m.rotation.y=rotY; m.receiveShadow=true; scene.add(m); return m; }
+const HW=ROOM.w/2, HD=ROOM.d/2;
+// 위쪽 흰 벽 + 아래쪽 판넬(겹치지 않도록 높이를 나눔)
+[[ROOM.w,[0,-HD],0],[ROOM.w,[0,HD],Math.PI],[ROOM.d,[HW,0],-Math.PI/2]].forEach(([w,p,r])=>{ wall(w,ROOM.h-1.0,MAT.wall,p,r,1.0); wall(w,1.0,MAT.lower,p,r,0); });
+// 왼쪽 벽: 창문(햇빛이 들어오는 쪽)
+(()=>{ const x=-HW, r=Math.PI/2;
+  wall(ROOM.d,1.0,MAT.lower,[x,0],r,0); wall(ROOM.d,0.35,MAT.wall,[x,0],r,ROOM.h-0.35);
+  const winZ=[-3.3,-0.2,2.9], winW=2.4, winH=ROOM.h-0.35-1.0;
+  // 창 사이 벽
+  let z0=-HD; winZ.forEach(cz=>{ const a=cz-winW/2; if(a>z0){ wall(a-z0,winH,MAT.wall,[x,(a+z0)/2],r,1.0); } z0=cz+winW/2; }); wall(HD-z0,winH,MAT.wall,[x,(HD+z0)/2],r,1.0);
+  winZ.forEach(cz=>{
+    const sky=new THREE.Mesh(new THREE.PlaneGeometry(winW,winH),new THREE.MeshBasicMaterial({map:skyTex})); sky.position.set(x-0.02,1.0+winH/2,cz); sky.rotation.y=r; scene.add(sky);
+    const fm=MAT.white; const bars=[[winW,0.05,0,winH/2],[winW,0.05,0,-winH/2],[0.05,winH,-winW/2,0],[0.05,winH,winW/2,0],[0.04,winH,0,0],[winW,0.04,0,0.15]];
+    bars.forEach(([bw,bh,dz,dy])=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(0.06,bh,bw),fm); b.position.set(x+0.02,1.0+winH/2+dy,cz+dz); scene.add(b); });
+    const sill=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.04,winW+0.1),MAT.white); sill.position.set(x+0.1,1.0,cz); sill.receiveShadow=true; scene.add(sill);
+  });
+})();
+const ceil=new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w,ROOM.d),MAT.ceiling); ceil.rotation.x=Math.PI/2; ceil.position.y=ROOM.h; scene.add(ceil);
+// 걸레받이
+[[ROOM.w,0,-HD+0.01,0],[ROOM.w,0,HD-0.01,0],[ROOM.d,HW-0.01,0,Math.PI/2]].forEach(([w,x,z,r])=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(w,0.1,0.02),MAT.darkMetal); b.position.set(x,0.05,z); b.rotation.y=r; scene.add(b); });
+// 칠판·교탁·시계·사물함
+const board=new THREE.Mesh(new THREE.BoxGeometry(4.8,1.25,0.04),MAT.board); board.position.set(0,1.62,-HD+0.05); scene.add(board);
+const bframe=new THREE.Mesh(new THREE.BoxGeometry(4.96,1.4,0.03),MAT.frame); bframe.position.set(0,1.62,-HD+0.025); scene.add(bframe);
+const tray=new THREE.Mesh(new THREE.BoxGeometry(4.8,0.03,0.08),MAT.frame); tray.position.set(0,0.98,-HD+0.08); scene.add(tray);
+const podium=new THREE.Group(); { const b=new THREE.Mesh(new THREE.BoxGeometry(1.0,1.0,0.5),MAT.wood); b.position.y=0.5; b.castShadow=b.receiveShadow=true; podium.add(b);
+  const t=new THREE.Mesh(new THREE.BoxGeometry(1.08,0.04,0.58),MAT.wood); t.position.y=1.02; t.castShadow=true; podium.add(t); } podium.position.set(1.6,0,-HD+1.15); scene.add(podium);
+const clock=(()=>{ const g=new THREE.Group(); const face=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.03,40),MAT.white); face.rotation.x=Math.PI/2; g.add(face);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.012,8,40),MAT.darkMetal); g.add(rim);
+  const hm=M({color:'#222'}); const hh=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.09,0.005),hm); hh.position.set(0,0.04,0.02); const mh=new THREE.Mesh(new THREE.BoxGeometry(0.008,0.13,0.005),hm); mh.position.set(0,0.06,0.022);
+  const hp=new THREE.Group(); hp.add(hh); const mp=new THREE.Group(); mp.add(mh); hp.position.z=mp.position.z=0.0; g.add(hp,mp); g.userData={hp,mp};
+  g.position.set(0,2.62,-HD+0.03); scene.add(g); return g; })();
+for(let k=0;k<9;k++){ const l=new THREE.Mesh(new THREE.BoxGeometry(0.42,1.15,0.45),M({color:k%2?'#9aa5ad':'#a7b1b8',metalness:.5,roughness:.45})); l.position.set(-HW+1.6+k*0.44,0.575,HD-0.25); l.castShadow=l.receiveShadow=true; scene.add(l);
+  const h=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.08,0.02),MAT.darkMetal); h.position.set(l.position.x+0.14,0.8,HD-0.48); scene.add(h); }
+const notice=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.9,0.03),M({color:'#a8865c',roughness:.95})); notice.position.set(2.6,1.75,HD-0.03); scene.add(notice);
+[[-0.6,0.15,'#fdf6c3'],[0.1,-0.1,'#d6ecff'],[0.65,0.18,'#ffd9d9']].forEach(([dx,dy,c])=>{ const p=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.55),M({color:c})); p.position.set(2.6+dx,1.75+dy,HD-0.05); p.rotation.y=Math.PI; scene.add(p); });
+
+/* ---------- 조명 ---------- */
+scene.add(new THREE.HemisphereLight('#f3f6ff','#6b6256',0.35));
+const sun=new THREE.DirectionalLight('#fff1dc',2.2); sun.position.set(-9,6.5,1.5); sun.target.position.set(0,0,0); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:25}); sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.025; sun.shadow.radius=3;
+scene.add(sun,sun.target);
+// 천장 형광등(빛나는 판) + 은은한 채움광
+for(let r=0;r<3;r++) for(let c=0;c<3;c++){ const x=-3.4+c*3.4, z=-3+r*3;
+  const p=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.04,0.3),new THREE.MeshStandardMaterial({color:'#ffffff',emissive:'#fffaf0',emissiveIntensity:2.2})); p.position.set(x,ROOM.h-0.03,z); scene.add(p);
+  const l=new THREE.PointLight('#fff6e8',3.2,7,1.6); l.position.set(x,ROOM.h-0.4,z); scene.add(l); }
+
+/* ---------- AI CCTV 4대 (시야 표시는 버튼으로 켬) ---------- */
+const camMeshes=[], cones=[];
+[[-1,-1,true],[1,-1,true],[-1,1,false],[1,1,false]].forEach(([sx,sz,front])=>{
+  const g=new THREE.Group();
+  const mount=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.14,0.08),MAT.white); mount.position.set(0,0.1,0.1);
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.075,0.26,24),M({color:'#f1f2f2',roughness:.35,metalness:.1})); body.rotation.x=Math.PI/2;
+  const hood=new THREE.Mesh(new THREE.CylinderGeometry(0.082,0.082,0.06,24,1,true),M({color:'#e6e7e7',roughness:.4,side:THREE.DoubleSide})); hood.rotation.x=Math.PI/2; hood.position.z=-0.15;
+  const lens=new THREE.Mesh(new THREE.CircleGeometry(0.045,24),M({color:'#0b0d10',roughness:.1,metalness:.6})); lens.position.z=-0.131; lens.rotation.y=Math.PI;
+  const led=new THREE.Mesh(new THREE.SphereGeometry(0.008,10,8),new THREE.MeshBasicMaterial({color:'#ff2a3a'})); led.position.set(0.04,0.04,-0.13);
+  g.add(mount,body,hood,lens,led);
+  g.position.set(sx*(HW-0.2),ROOM.h-0.28,sz*(HD-0.2)); g.lookAt(0,1.0,0); g.rotateY(Math.PI);
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(2.4,7.5,32,1,true),new THREE.MeshBasicMaterial({color:front?'#4fd1c5':'#ffb547',transparent:true,opacity:.06,side:THREE.DoubleSide,depthWrite:false}));
+  cone.rotation.x=-Math.PI/2; cone.position.z=-3.85; cone.visible=false; g.add(cone); cones.push(cone);
+  scene.add(g); camMeshes.push({g,led,front});
+});
+
+/* ---------- 반짝임·김 텍스처 ---------- */
+function radialTex(stops,size=64){ const c=document.createElement('canvas'); c.width=c.height=size; const g=c.getContext('2d'); const gr=g.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
+  stops.forEach(([o,col])=>gr.addColorStop(o,col)); g.fillStyle=gr; g.fillRect(0,0,size,size); return new THREE.CanvasTexture(c); }
+const glintTex=radialTex([[0,'rgba(255,255,255,1)'],[.12,'rgba(225,245,255,.9)'],[.4,'rgba(170,215,255,.25)'],[1,'rgba(150,200,255,0)']],128);
+const steamTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d');
+  for(let k=0;k<6;k++){ const gr=g.createRadialGradient(20+Math.random()*24,20+Math.random()*24,0,32,32,26); gr.addColorStop(0,'rgba(255,255,255,.22)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); }
+  return new THREE.CanvasTexture(c); })();
+
+/* ---------- 좌석 배치 ---------- */
+const COLX=[-3.9,-2.34,-0.78,0.78,2.34,3.9], ROWZ=[-2.4,-0.65,1.1,2.85];
+const seatXZ=i=>({x:COLX[i%6], z:ROWZ[Math.floor(i/6)]});
+const G={ // 공유 지오메트리(성능)
+  deskTop:new THREE.BoxGeometry(0.65,0.03,0.48), deskLeg:new THREE.CylinderGeometry(0.014,0.014,0.71,10), deskBar:new THREE.CylinderGeometry(0.011,0.011,0.6,8),
+  shelf:new THREE.BoxGeometry(0.6,0.012,0.34), seat:new THREE.BoxGeometry(0.4,0.025,0.38), back:new THREE.BoxGeometry(0.38,0.2,0.018), chairLeg:new THREE.CylinderGeometry(0.012,0.012,0.44,8),
+  paper:new THREE.PlaneGeometry(0.21,0.297), pencil:new THREE.CylinderGeometry(0.0035,0.0035,0.15,6),
+  thigh:new THREE.CapsuleGeometry(0.065,0.3,4,10), shin:new THREE.CapsuleGeometry(0.052,0.34,4,10), shoe:new THREE.BoxGeometry(0.1,0.07,0.24),
+  upper:new THREE.CapsuleGeometry(0.048,0.2,4,10), fore:new THREE.CapsuleGeometry(0.038,0.19,4,10), hand:new THREE.SphereGeometry(0.042,12,10),
+  head:new THREE.SphereGeometry(0.1,32,24), ear:new THREE.SphereGeometry(0.022,10,8), nose:new THREE.SphereGeometry(0.016,10,8), neck:new THREE.CylinderGeometry(0.045,0.05,0.1,14),
+  eyeW:new THREE.SphereGeometry(0.0115,14,10), iris:new THREE.CircleGeometry(0.0062,16), pupil:new THREE.CircleGeometry(0.0028,12), brow:new THREE.BoxGeometry(0.03,0.004,0.006),
+  rim:new THREE.TorusGeometry(0.021,0.0022,8,28), lens:new THREE.CircleGeometry(0.0205,24), temple:new THREE.BoxGeometry(0.003,0.004,0.11), bridge:new THREE.BoxGeometry(0.016,0.003,0.003),
+  ring:new THREE.RingGeometry(0.48,0.53,48),
+};
+// 상체: 어깨가 둥근 몸통 실루엣(Lathe)
+G.torso=(()=>{ const pts=[[0.0,0],[0.15,0.0],[0.155,0.12],[0.15,0.3],[0.17,0.42],[0.165,0.47],[0.12,0.52],[0.05,0.54],[0,0.54]].map(([x,y])=>new THREE.Vector2(x,y));
+  const geo=new THREE.LatheGeometry(pts,32); geo.scale(1,1,0.62); return geo; })();
+G.vest=(()=>{ const pts=[[0.0,0.02],[0.158,0.02],[0.162,0.14],[0.157,0.3],[0.172,0.4],[0.165,0.44],[0.0,0.44]].map(([x,y])=>new THREE.Vector2(x,y)); const geo=new THREE.LatheGeometry(pts,32,Math.PI*1.12,Math.PI*1.76); geo.scale(1,1,0.64); return geo; })();
+G.hairShort=new THREE.SphereGeometry(0.108,32,20,0,Math.PI*2,0,Math.PI*0.58);
+G.hairLong=new THREE.SphereGeometry(0.112,32,24,0,Math.PI*2,0,Math.PI*0.8);
+G.fringe=new THREE.SphereGeometry(0.106,24,10,Math.PI*0.62,Math.PI*0.76,Math.PI*0.18,Math.PI*0.2);
+
+const SKIN=['#efd2b8','#e8c5a5','#f3d9c2','#dfb998','#e9c9ad'];
+const HAIR=['#16110e','#1d1611','#2a1d15','#0f0d0c','#332419'];
+const PANTS='#1f2a3d', SKIRT='#2b3550';
+const skinM=SKIN.map(c=>M({color:c,roughness:.55})), hairM=HAIR.map(c=>M({color:c,roughness:.45,metalness:.05}));
+const shirtM=M({color:'#f1f3f5',roughness:.85}), vestM=M({color:'#273349',roughness:.9}), pantsM=M({color:PANTS,roughness:.85}), skirtM=M({color:SKIRT,roughness:.85});
+const shoeM=M({color:'#1a1a1a',roughness:.5}), sockM=M({color:'#f0f0f0'}), eyeWM=M({color:'#f7f6f2',roughness:.25}), irisM=new THREE.MeshBasicMaterial({color:'#3a2618'}), pupilM=new THREE.MeshBasicMaterial({color:'#050505'});
+const browM=M({color:'#2a1d15'}), frameM=M({color:'#20242a',metalness:.5,roughness:.3}), lensM=new THREE.MeshPhysicalMaterial({color:'#e9f3ff',transparent:true,opacity:.18,roughness:.02,metalness:0,clearcoat:1});
+const pencilM=M({color:'#e8b638',roughness:.5});
+
+function makeDesk(x,z){
+  const g=new THREE.Group();
+  const top=new THREE.Mesh(G.deskTop,MAT.wood); top.position.y=0.725; top.castShadow=top.receiveShadow=true; g.add(top);
+  [[-.29,-.2],[.29,-.2],[-.29,.2],[.29,.2]].forEach(([lx,lz])=>{ const l=new THREE.Mesh(G.deskLeg,MAT.metal); l.position.set(lx,0.355,lz); l.castShadow=true; g.add(l); });
+  const shelf=new THREE.Mesh(G.shelf,MAT.darkMetal); shelf.position.set(0,0.6,-0.04); g.add(shelf);
+  const bar=new THREE.Mesh(G.deskBar,MAT.metal); bar.rotation.z=Math.PI/2; bar.position.set(0,0.12,0); g.add(bar);
+  const paper=new THREE.Mesh(G.paper,MAT.paper); paper.rotation.x=-Math.PI/2; paper.rotation.z=(Math.random()-.5)*0.12; paper.position.set(-0.02,0.7415,0.03); paper.receiveShadow=true; g.add(paper);
+  // 의자(나무 좌판·등판 + 금속 다리)
+  const ch=new THREE.Group(); ch.position.set(0,0,0.5);
+  const seat=new THREE.Mesh(G.seat,MAT.wood); seat.position.y=0.445; seat.castShadow=seat.receiveShadow=true; ch.add(seat);
+  const back=new THREE.Mesh(G.back,MAT.wood); back.position.set(0,0.74,0.19); back.rotation.x=-0.08; back.castShadow=true; ch.add(back);
+  [[-.17,-.16],[.17,-.16],[-.17,.16],[.17,.16]].forEach(([lx,lz])=>{ const l=new THREE.Mesh(G.chairLeg,MAT.metal); l.position.set(lx,0.22,lz); ch.add(l); });
+  [-.17,.17].forEach(lx=>{ const p=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,0.32,8),MAT.metal); p.position.set(lx,0.6,0.18); ch.add(p); });
+  g.add(ch); g.position.set(x,0,z); scene.add(g); return g;
+}
+
+function makeStudent(i){
+  const {x,z}=seatXZ(i), g=new THREE.Group(); g.position.set(x,0,z+0.45);
+  const girl=(i*7)%3===0, skin=skinM[i%skinM.length], hair=hairM[(i*3)%hairM.length], vest=(i%4===1);
+  const rig=new THREE.Group(); g.add(rig);                       // 앉기/서기에 따라 높이가 바뀌는 몸 전체
+  // 다리: 엉덩이·무릎 관절(앉기 = 90°씩 굽힘, 서기·걷기 = 펴고 흔듦)
+  const legs=[-1,1].map(sx=>{
+    const hip=new THREE.Group(); hip.position.set(sx*0.085,0.5,-0.02); rig.add(hip);
+    const th=new THREE.Mesh(G.thigh,girl?skirtM:pantsM); th.position.y=-0.2; th.castShadow=true; hip.add(th);
+    const knee=new THREE.Group(); knee.position.y=-0.41; hip.add(knee);
+    const sh=new THREE.Mesh(G.shin,girl?sockM:pantsM); sh.position.y=-0.2; sh.castShadow=true; knee.add(sh);
+    const shoe=new THREE.Mesh(G.shoe,shoeM); shoe.position.set(0,-0.42,-0.05); knee.add(shoe);
+    return {hip,knee};
+  });
+  // 몸통(교복 셔츠 / 조끼)
+  const body=new THREE.Group(); body.position.y=0.47; rig.add(body);
+  const torso=new THREE.Mesh(G.torso,shirtM); torso.castShadow=true; body.add(torso);
+  if(vest){ const v=new THREE.Mesh(G.vest,vestM); v.castShadow=true; body.add(v); }
+  else { const tie=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.2,0.006),M({color:'#2b3b66'})); tie.position.set(0,0.4,-0.103); tie.rotation.x=0.12; body.add(tie); }
+  const neckM=new THREE.Mesh(G.neck,skin); neckM.position.y=0.585; body.add(neckM);
+  const neck=new THREE.Group(); neck.position.y=0.6; body.add(neck);
+  const head=new THREE.Group(); neck.add(head);
+  const skull=new THREE.Mesh(G.head,skin); skull.scale.set(0.93,1.12,1.0); skull.position.y=0.115; skull.castShadow=true; head.add(skull);
+  [-1,1].forEach(sx=>{ const e=new THREE.Mesh(G.ear,skin); e.scale.set(0.5,1,0.8); e.position.set(sx*0.094,0.112,0.01); head.add(e); });
+  const nose=new THREE.Mesh(G.nose,skin); nose.scale.set(0.8,1.2,1.1); nose.position.set(0,0.1,-0.097); head.add(nose);
+  const hairCap=new THREE.Mesh(girl?G.hairLong:G.hairShort,hair); hairCap.position.set(0,0.125,0.008); hairCap.scale.set(0.96,1.12,1.04); hairCap.rotation.x=girl?-0.15:0.22; hairCap.castShadow=true; head.add(hairCap);
+  const fr=new THREE.Mesh(G.fringe,hair); fr.position.set(0,0.13,0.005); fr.scale.set(0.98,1.12,1.05); head.add(fr);
+  if(girl){ const back=new THREE.Mesh(new THREE.CapsuleGeometry(0.09,0.08,4,12),hair); back.scale.set(1.05,1,0.55); back.position.set(0,0.06,0.06); head.add(back); }
+  const pupils=[];
+  [-0.034,0.034].forEach(ex=>{
+    const w=new THREE.Mesh(G.eyeW,eyeWM); w.scale.set(1,0.75,0.6); w.position.set(ex,0.128,-0.087); head.add(w);
+    const ir=new THREE.Group(); ir.position.set(ex,0.128,-0.0942); head.add(ir);
+    const iris=new THREE.Mesh(G.iris,irisM); iris.rotation.y=Math.PI; ir.add(iris);
+    const pu=new THREE.Mesh(G.pupil,pupilM); pu.rotation.y=Math.PI; pu.position.z=-0.0003; ir.add(pu);
+    pupils.push(ir);
+    const b=new THREE.Mesh(G.brow,browM); b.position.set(ex,0.152,-0.093); b.rotation.z=ex>0?-0.08:0.08; head.add(b);
+  });
+  // 안경(AI안경과 일반 안경은 모양이 완전히 같음)
+  const glasses=new THREE.Group(); glasses.position.set(0,0.128,-0.104); head.add(glasses); const glints=[];
+  [-0.034,0.034].forEach(lx=>{
+    const rim=new THREE.Mesh(G.rim,frameM); rim.scale.set(1.15,0.88,1); rim.position.x=lx; glasses.add(rim);
+    const lens=new THREE.Mesh(G.lens,lensM); lens.scale.set(1.15,0.88,1); lens.position.x=lx; lens.rotation.y=Math.PI; glasses.add(lens);
+    const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glintTex,color:'#e4f4ff',transparent:true,opacity:0,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending}));
+    gl.position.set(lx+0.006,0.006,-0.004); gl.scale.setScalar(0.04); gl.renderOrder=10; glasses.add(gl); glints.push(gl);
+  });
+  const br=new THREE.Mesh(G.bridge,frameM); br.position.y=0.004; glasses.add(br);
+  [-1,1].forEach(sx=>{ const t=new THREE.Mesh(G.temple,frameM); t.position.set(sx*0.059,0.004,0.055); glasses.add(t); });
+  // 팔: 몸통에 붙임(서거나 엎드려도 같이 움직임)
+  function arm(sx){
+    const sh=new THREE.Group(); sh.position.set(sx*0.16,0.52,0); body.add(sh);
+    const up=new THREE.Mesh(G.upper,shirtM); up.position.y=-0.13; up.castShadow=true; sh.add(up);
+    const el=new THREE.Group(); el.position.y=-0.27; sh.add(el);
+    const fo=new THREE.Mesh(G.fore,skin); fo.position.y=-0.12; el.add(fo);
+    const hd=new THREE.Mesh(G.hand,skin); hd.scale.set(0.75,1,0.55); hd.position.y=-0.25; el.add(hd);
+    return {sh,el};
+  }
+  const R=arm(1), L=arm(-1);
+  const pencil=new THREE.Mesh(G.pencil,pencilM); pencil.position.set(-0.01,-0.27,-0.03); pencil.rotation.x=0.9; R.el.add(pencil);
+  // 쉬는 시간 소품: 젓가락, 휴대폰(손), 도시락·교과서(책상 위)
+  const chop=new THREE.Group(); [-0.006,0.006].forEach(dx=>{ const c=new THREE.Mesh(G.pencil,M({color:'#c9c4bb',metalness:.6,roughness:.3})); c.scale.set(0.7,1.3,0.7); c.position.set(dx,0,0); chop.add(c); });
+  chop.position.set(-0.01,-0.28,-0.05); chop.rotation.x=1.1; R.el.add(chop);
+  const phone=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.008,0.145),M({color:'#15171b',roughness:.3,metalness:.4})); phone.position.set(-0.03,-0.27,-0.02); phone.rotation.set(0.2,0,1.4); R.el.add(phone);
+  const screen=new THREE.Mesh(new THREE.PlaneGeometry(0.06,0.13),new THREE.MeshBasicMaterial({color:'#7fb4ff'})); screen.rotation.x=-Math.PI/2; screen.position.y=0.0045; phone.add(screen);
+  const desk=new THREE.Group(); desk.position.set(0,0,-0.45); g.add(desk);   // 학생 기준 책상 위치
+  const lunch=new THREE.Group(); { const box=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.05,0.14),M({color:['#3d7bd9','#e06b8b','#4fae7b','#e8a33d'][i%4],roughness:.4})); box.position.y=0.025; lunch.add(box);
+    const rice=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.012,0.12),M({color:'#f4f2ea'})); rice.position.set(-0.045,0.052,0); lunch.add(rice);
+    [['#c0392b',0.03,-0.03],['#7cae3e',0.07,-0.03],['#e3b23c',0.05,0.035]].forEach(([c,dx,dz])=>{ const f=new THREE.Mesh(new THREE.BoxGeometry(0.035,0.015,0.05),M({color:c,roughness:.6})); f.position.set(dx,0.053,dz); lunch.add(f); });
+    lunch.position.set(0.02,0.74,0.02); desk.add(lunch); }
+  const book=new THREE.Group(); [-1,1].forEach(sx=>{ const p=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.012,0.22),M({color:'#f7f5ef'})); p.position.set(sx*0.076,0.006,0); p.rotation.z=sx*-0.05; book.add(p); });
+  const cover=new THREE.Mesh(new THREE.BoxGeometry(0.31,0.006,0.23),M({color:'#2f5d8a'})); cover.position.y=-0.002; book.add(cover); book.position.set(-0.02,0.742,0.04); desk.add(book);
+  // 김(안경테 온도)
+  const steam=[]; for(let k=0;k<12;k++){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:steamTex,transparent:true,opacity:0,depthWrite:false})); sp.scale.setScalar(0.04); head.add(sp); steam.push({sp,life:0,vx:0,vz:0}); }
+  const ring=new THREE.Mesh(G.ring,new THREE.MeshBasicMaterial({color:'#ff5c6c',transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
+  ring.rotation.x=-Math.PI/2; ring.position.set(0,0.004,-0.25); g.add(ring);
+  scene.add(g);
+  [torso,skull,hairCap].forEach(m=>m.userData.seat=i);
+  return {i,g,rig,legs,body,neck,head,pupils,glasses,glints,shoulder:R.sh,elbow:R.el,lShoulder:L.sh,lElbow:L.el,steam,ring,pick:[torso,skull,hairCap],
+    props:{pencil,chop,phone,lunch,book}, home:{x,z:z+0.45},
+    anim:{touchT:-1,nextTouch:1+Math.random()*3,saccadeT:0,lookX:0,lookY:0,writeP:Math.random()*6,pitch:0.35,yaw:0,steamAcc:0,glintPh:Math.random()*6,breath:Math.random()*6,shift:Math.random()*8}};
+}
+const students=[];
+for(let i=0;i<24;i++){ makeDesk(seatXZ(i).x,seatXZ(i).z); students.push(makeStudent(i)); }
+
+// 팔 자세: 손이 목표 지점에 닿는 어깨·팔꿈치 각도를 (거친 탐색 → 세밀 탐색)으로 한 번 계산
+const POSE=(()=>{
+  const EL=new THREE.Vector3(0,-0.27,0), HA=new THREE.Vector3(0,-0.25,0);
+  const qs=new THREE.Quaternion(), qe=new THREE.Quaternion(), e=new THREE.Euler(), v=new THREE.Vector3(), elb=new THREE.Vector3();
+  function fk(SH,sx,sz,ex,ez){ qs.setFromEuler(e.set(sx,0,sz)); qe.setFromEuler(e.set(ex,0,ez)); return v.copy(HA).applyQuaternion(qe).add(EL).applyQuaternion(qs).add(SH); }
+  function score(SH,t,pref,sx,sz,ex,ez){ const d=fk(SH,sx,sz,ex,ez).distanceTo(t); elb.copy(EL).applyQuaternion(qs).add(SH); return {d,err:d+pref(sx,sz,ex,ez,elb)}; }
+  function solve(SH,t,pref){ let best=null;
+    const tryP=(sx,sz,ex,ez)=>{ const r=score(SH,t,pref,sx,sz,ex,ez); if(r.d<0.08 && (!best||r.err<best.err)) best={...r,sx,sz,ex,ez}; };
+    for(let sx=-1.2;sx<=2.8;sx+=0.1) for(let sz=-1.6;sz<=1.6;sz+=0.1) for(let ex=-3;ex<=3;ex+=0.1) for(const ez of [-0.9,-0.45,0,0.45,0.9]) tryP(sx,sz,ex,ez);
+    if(!best) return {d:1,err:1,sx:0,sz:0,ex:0,ez:0};
+    const b0={...best}; for(let a=-0.1;a<=0.1;a+=0.02) for(let c=-0.1;c<=0.1;c+=0.02) for(let d=-0.1;d<=0.1;d+=0.02) for(const f of [-0.2,-0.1,0,0.1,0.2]) tryP(b0.sx+a,b0.sz+c,b0.ex+d,b0.ez+f);
+    return best; }
+  const R=new THREE.Vector3(0.16,0.99,0), L=new THREE.Vector3(-0.16,0.99,0);
+  const low=(elb,y)=>Math.max(0,elb.y-y)*2;
+  const P={
+    write:solve(R,new THREE.Vector3(0.03,0.765,-0.36),(a,b,c,d,el)=>low(el,0.8)+Math.max(0,0.12-el.x)+Math.max(0,el.x-0.26)+Math.abs(d)*0.02),
+    touch:solve(R,new THREE.Vector3(0.1,1.2,-0.01),(a,b,c,d,el)=>low(el,0.98)*0.5+Math.max(0,0.24-el.x)*1.2+Math.max(0,el.z+0.02)*0.3),
+    rest:solve(L,new THREE.Vector3(-0.12,0.76,-0.33),(a,b,c,d,el)=>low(el,0.8)+Math.max(0,el.x+0.12)+Math.max(0,-0.26-el.x)+Math.abs(d)*0.02),
+    restR:solve(R,new THREE.Vector3(0.12,0.76,-0.33),(a,b,c,d,el)=>low(el,0.8)+Math.max(0,0.12-el.x)+Math.max(0,el.x-0.26)+Math.abs(d)*0.02),
+    mouth:solve(R,new THREE.Vector3(0.02,1.15,-0.15),(a,b,c,d,el)=>low(el,0.9)+Math.max(0,0.16-el.x)*2),
+    phoneR:solve(R,new THREE.Vector3(0.03,0.93,-0.25),(a,b,c,d,el)=>low(el,0.85)+Math.max(0,0.12-el.x)),
+    phoneL:solve(L,new THREE.Vector3(-0.03,0.93,-0.25),(a,b,c,d,el)=>low(el,0.85)+Math.max(0,el.x+0.12)),
+  };
+  console.log('[AIG] arm pose error(m)',Object.entries(P).map(([k,v])=>k+':'+v.d.toFixed(3)).join(' '));
+  return P;
+})();
+function setArm(sh,el,p){ sh.rotation.set(p.sx,0,p.sz); el.rotation.set(p.ex,0,p.ez); }
+function lerpArm(sh,el,a,b,t,wob=0){ sh.rotation.set(a.sx+(b.sx-a.sx)*t+wob,0,a.sz+(b.sz-a.sz)*t); el.rotation.set(a.ex+(b.ex-a.ex)*t+wob*0.6,0,a.ez+(b.ez-a.ez)*t); }
+students.forEach(s=>setArm(s.lShoulder,s.lElbow,POSE.rest));
+
+/* ---------- 감독관 ---------- */
+const proctor=(()=>{ const g=new THREE.Group();
+  const coat=M({color:'#3a3f47',roughness:.8});
+  const torso=new THREE.Mesh(G.torso,coat); torso.scale.set(1.1,1.15,1.1); torso.position.y=0.86; torso.castShadow=true;
+  [-1,1].forEach(sx=>{ const l=new THREE.Mesh(new THREE.CapsuleGeometry(0.065,0.72,4,10),M({color:'#2a2d33'})); l.position.set(sx*0.08,0.44,0); l.castShadow=true; g.add(l);
+    const a=new THREE.Mesh(new THREE.CapsuleGeometry(0.045,0.5,4,10),coat); a.position.set(sx*0.2,1.12,0); a.rotation.z=sx*0.08; g.add(a); });
+  const head=new THREE.Mesh(G.head,skinM[1]); head.scale.set(1,1.15,1.05); head.position.y=1.6; head.castShadow=true;
+  const hair=new THREE.Mesh(G.hairShort,hairM[0]); hair.position.y=1.615; hair.rotation.x=0.22; hair.scale.set(1,1.1,1.05);
+  const card=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.1,0.005),M({color:'#ffffff'})); card.position.set(0.08,1.2,-0.115);
+  const clip=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.32,0.012),M({color:'#8b6b45'})); clip.position.set(-0.24,0.95,-0.12); clip.rotation.x=-0.5;
+  g.add(torso,head,hair,card,clip); g.position.set(-1.2,0,-HD+1.25); scene.add(g); return g; })();
+
+/* ---------- 라벨(HTML) ---------- */
+const labelBox=$('labels'), labels=students.map(()=>{ const d=document.createElement('div'); d.className='lbl'; labelBox.appendChild(d); return d; });
+let showBars=true;
+$('barsBtn').addEventListener('click',e=>{ showBars=!showBars; e.target.classList.toggle('on',showBars); });
+$('conesBtn')?.addEventListener('click',e=>{ const on=!cones[0].visible; cones.forEach(c=>c.visible=on); e.target.classList.toggle('on',on); });
+
+/* ---------- 시점 ---------- */
+const VIEWS={cam:[[-5.3,2.75,-4.9],[0,0.9,0.4]], top:[[0,12.5,0.6],[0,0,0.3]], back:[[0.4,2.6,7.4],[0,0.95,-0.6]], side:[[7.6,2.4,0.3],[0,0.95,0.2]]};
+let tween=null;
+function setView(name){ const [p,t]=VIEWS[name]; tween={from:camera.position.clone(),to:new THREE.Vector3(...p),tf:controls.target.clone(),tt:new THREE.Vector3(...t),k:0};
+  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===name)); }
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+camera.position.set(4.2,2.5,5.4); controls.target.set(-0.4,0.9,0.2);
+controls.addEventListener('start',()=>{ tween=null; document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('on')); });
+
+/* ---------- 쉬는 시간(시험 전) 장면 ----------
+ * 처음 사이트를 열면 시험 10분 전 쉬는 시간: 공부하기·도시락 먹기·휴대폰 보기·엎드려 자기·서서 수다·뛰어다니기
+ */
+let MODE='break';
+const brng=D.rng(2027);
+const KINDS=(()=>{ const k=[...Array(7).fill('study'),...Array(4).fill('eat'),...Array(3).fill('phone'),...Array(2).fill('sleep'),'chatA','chatA','chatA','chatB','chatB','chatB','run','run'];
+  for(let i=k.length-1;i>0;i--){ const j=Math.floor(brng()*(i+1)); [k[i],k[j]]=[k[j],k[i]]; } return k; })();
+const CHAT={chatA:{x:-3.05,z:-3.7,n:0},chatB:{x:-2.6,z:4.0,n:0}};
+const RUN_LOOP=[[0,3.98],[4.85,3.98],[4.85,-3.62],[0,-3.62]].map(([x,z])=>new THREE.Vector2(x,z));
+const loopLen=RUN_LOOP.reduce((a,p,k)=>a+p.distanceTo(RUN_LOOP[(k+1)%4]),0);
+function loopPos(d){ d=((d%loopLen)+loopLen)%loopLen; for(let k=0;k<4;k++){ const a=RUN_LOOP[k], b=RUN_LOOP[(k+1)%4], L=a.distanceTo(b); if(d<=L){ return {p:a.clone().lerp(b,d/L), dir:b.clone().sub(a).normalize()}; } d-=L; } return {p:RUN_LOOP[0].clone(),dir:new THREE.Vector2(1,0)}; }
+let runIdx=0;
+students.forEach((s,i)=>{
+  const kind=KINDS[i]; s.brk={kind, ph:brng()*10, t:brng()*5};
+  if(CHAT[kind]){ const c=CHAT[kind], a=c.n++/3*Math.PI*2+0.4; s.brk.pos=new THREE.Vector3(c.x+Math.cos(a)*0.45,0,c.z+Math.sin(a)*0.45); s.brk.center=c; s.brk.slot=c.n-1; }
+  if(kind==='run'){ s.brk.d=runIdx++*1.6; }
+});
+function sitPose(s){ s.rig.position.y=0; s.rig.rotation.set(0,0,0); s.legs.forEach(l=>{ l.hip.rotation.set(Math.PI/2,0,0); l.knee.rotation.set(-Math.PI/2,0,0); }); }
+function standPose(s){ s.rig.position.y=0.36; s.legs.forEach(l=>{ l.hip.rotation.set(0,0,0); l.knee.rotation.set(0,0,0); }); }
+function showProps(s,list){ Object.entries(s.props).forEach(([k,o])=>o.visible=list.includes(k)); }
+function hideClues(s){ s.glints.forEach(g=>g.material.opacity=0); s.steam.forEach(p=>{p.life=0;p.sp.material.opacity=0;}); s.ring.material.opacity=0; }
+const DOWN={sx:0.06,sz:0.07,ex:0.18,ez:0}, DOWNL={sx:0.06,sz:-0.07,ex:0.18,ez:0};
+function animateBreak(s,dt,time){
+  const b=s.brk, a=s.anim; b.ph+=dt; b.t+=dt; hideClues(s); s.g.visible=true;
+  a.breath+=dt*1.6; s.body.scale.set(1+Math.sin(a.breath)*0.006,1,1+Math.sin(a.breath)*0.01);
+  // 눈동자: 평범하게 이리저리
+  a.saccadeT-=dt; if(a.saccadeT<=0){ a.saccadeT=0.5+Math.random()*1.2; a.lookX=(Math.random()-.5)*0.007; a.lookY=(Math.random()-.5)*0.004; }
+  s.pupils.forEach(p=>{ const k=Math.min(1,dt*30); p.position.x+=((p.userData.bx??(p.userData.bx=p.position.x))+a.lookX-p.position.x)*k; p.position.y+=((p.userData.by??(p.userData.by=p.position.y))+a.lookY-p.position.y)*k; });
+  const seated=['study','eat','phone','sleep'].includes(b.kind);
+  if(seated){ s.g.position.set(s.home.x,0,s.home.z); s.g.rotation.y=0; sitPose(s); s.body.rotation.set(0,0,0); }
+  switch(b.kind){
+    case 'study': { showProps(s,['pencil','book']); const w=Math.sin(b.ph*5)*0.03; lerpArm(s.shoulder,s.elbow,POSE.write,POSE.write,0,w); setArm(s.lShoulder,s.lElbow,POSE.rest);
+      s.neck.rotation.set(-0.5+Math.sin(b.ph*0.4)*0.05,Math.sin(b.ph*0.3)*0.08,0,'YXZ'); break; }
+    case 'eat': { showProps(s,['chop','lunch']); const cyc=(b.ph%3.2)/3.2, t=cyc<0.35?ease(cyc/0.35):cyc<0.6?1:cyc<0.95?1-ease((cyc-0.6)/0.35):0;
+      lerpArm(s.shoulder,s.elbow,POSE.restR,POSE.mouth,t); setArm(s.lShoulder,s.lElbow,POSE.rest);
+      s.neck.rotation.set(-0.35+t*0.25+(t>0.9?Math.sin(time*14)*0.02:0),0,0,'YXZ'); break; }
+    case 'phone': { showProps(s,['phone']); setArm(s.shoulder,s.elbow,POSE.phoneR); setArm(s.lShoulder,s.lElbow,POSE.phoneL);
+      s.neck.rotation.set(-0.6,Math.sin(b.ph*0.5)*0.05,0,'YXZ'); s.shoulder.rotation.x+=Math.sin(time*9+s.i)*0.01; break; }
+    case 'sleep': { showProps(s,[]); s.body.rotation.set(-0.42,0,0); setArm(s.shoulder,s.elbow,POSE.restR); setArm(s.lShoulder,s.lElbow,POSE.rest);
+      s.neck.rotation.set(-0.85,0.5,0,'YXZ'); s.body.scale.set(1+Math.sin(a.breath*0.6)*0.012,1,1+Math.sin(a.breath*0.6)*0.02); break; }
+    case 'chatA': case 'chatB': { showProps(s,[]); standPose(s); s.body.rotation.set(0,0,0);
+      const c=b.center; s.g.position.copy(b.pos); s.g.rotation.y=Math.atan2(-(c.x-b.pos.x),-(c.z-b.pos.z));
+      const speaker=Math.floor(time/3.5+(c===CHAT.chatA?0:1.7))%3, talking=speaker===b.slot;
+      s.rig.rotation.z=Math.sin(b.ph*0.8)*0.015;
+      if(talking){ setArm(s.shoulder,s.elbow,{sx:0.45+Math.sin(time*3.1)*0.18,sz:0.12,ex:1.25+Math.sin(time*2.3)*0.25,ez:0}); }
+      else setArm(s.shoulder,s.elbow,DOWN);
+      setArm(s.lShoulder,s.lElbow,DOWNL);
+      s.neck.rotation.set(talking?Math.sin(time*4)*0.06:Math.sin(time*1.3+s.i)*0.04-0.05,(talking?0:(b.slot-speaker===1||b.slot-speaker===-2?0.35:-0.35)),0,'YXZ'); break; }
+    case 'run': { showProps(s,[]); standPose(s);
+      b.d+=dt*2.1; const {p,dir}=loopPos(b.d); s.g.position.set(p.x,Math.abs(Math.sin(b.ph*9))*0.05,p.y); s.g.rotation.y=Math.atan2(-dir.x,-dir.y);
+      const ph=b.ph*9, amp=0.85; s.body.rotation.set(-0.22,0,0);
+      s.legs[0].hip.rotation.x=Math.sin(ph)*amp; s.legs[1].hip.rotation.x=-Math.sin(ph)*amp;
+      s.legs[0].knee.rotation.x=-Math.max(0,Math.sin(ph-1.2))*amp*1.6; s.legs[1].knee.rotation.x=-Math.max(0,-Math.sin(ph-1.2))*amp*1.6;
+      setArm(s.shoulder,s.elbow,{sx:-Math.sin(ph)*0.7,sz:0.1,ex:1.4,ez:0}); setArm(s.lShoulder,s.lElbow,{sx:Math.sin(ph)*0.7,sz:-0.1,ex:1.4,ez:0});
+      s.neck.rotation.set(0.15,0,0,'YXZ'); break; }
+  }
+}
+function toExam(){
+  MODE='exam'; controls.autoRotate=false;
+  students.forEach(s=>{ s.g.position.set(s.home.x,0,s.home.z); s.g.rotation.y=0; sitPose(s); s.body.rotation.set(0,0,0); showProps(s,['pencil']); setArm(s.lShoulder,s.lElbow,POSE.rest); });
+}
+// 쉬는 시간: 감독관은 교탁 뒤에서 시험지 정리, 카메라는 천천히 회전
+proctor.position.set(1.6,0,-HD+0.62); proctor.rotation.y=Math.PI;
+controls.autoRotate=true; controls.autoRotateSpeed=0.35;
+controls.addEventListener('start',()=>controls.autoRotate=false);
+
+/* ---------- 시뮬레이션 상태 ---------- */
+const TICK=15/60, CHECK_SEC=0.45, SPEED=3.2;   // 시험 45분 = 15초
+let sim=null, selected=null;
+let idleRoom=D.createRoom(9999), idleR=D.rng(1), idleVals=idleRoom.map(s=>D.measure(s,idleR));
+function applyAppearance(room){ room.forEach((st,i)=>{ const s=students[i]; s.glasses.visible=st.glasses; s.g.visible=true; s.anim.touchT=-1; }); }
+applyAppearance(idleRoom);
+// 시뮬레이션이 끝나면 같은 기록(시드·타임라인)으로 3D 리플레이를 준비
+function prepareReplay(){
+  const R=window.getRun(); if(!R) return;
+  sim={seed:R.seed,room:R.room,firstHit:R.firstHit,timeline:R.timeline,t:0,step:-1,queue:[],status:R.room.map(()=>'none'),done:false,pState:{target:null,path:[],checking:0}};
+  applyAppearance(sim.room); toExam(); selected=null; $('hud').hidden=true;
+  proctor.position.set(-1.2,0,-HD+1.25); proctor.rotation.y=0; setView('back');
+}
+window.addEventListener('aig-replay-start',prepareReplay);
+// 실제 시험이 시작/끝나면 3D는 쉬는 시간 장면(시험 중에는 3D를 보여 주지 않음)
+function toBreak(){ MODE='break'; sim=null; selected=null; $('hud').hidden=true; controls.autoRotate=false;
+  applyAppearance(idleRoom); proctor.position.set(1.6,0,-HD+0.62); proctor.rotation.y=Math.PI; labels.forEach(d=>d.style.display='none'); }
+window.addEventListener('aig-run-start',toBreak);
+const curValues=i=>(sim&&sim.step>=0)?sim.timeline[sim.step][i]:idleVals[i];
+const curStudent=i=>sim?sim.room[i]:idleRoom[i];
+function pathTo(i){ const {x,z}=seatXZ(i), ax=x+(x<0?0.78:-0.78), frontZ=-HD+1.25, p=proctor.position, pts=[];
+  if(Math.abs(p.x-ax)>0.2){ pts.push(new THREE.Vector3(p.x,0,frontZ)); pts.push(new THREE.Vector3(ax,0,frontZ)); }
+  pts.push(new THREE.Vector3(ax,0,z+0.4)); return pts; }
+let walkPh=0;
+function simUpdate(dt){
+  if(!sim||sim.done) return;
+  const R=window.getReplay(); const prevT=sim.t; sim.t=R?R.t:D.DURATION*TICK;
+  const jumped=sim.t-prevT>0.6;
+  const step=Math.min(D.DURATION-1,Math.floor(sim.t/TICK));
+  while(sim.step<step){ sim.step++; sim.firstHit.forEach((h,i)=>{ if(h===sim.step){ sim.status[i]='request'; sim.queue.push(i); } }); }
+  const ps=sim.pState;
+  if(jumped){ // 다른 화면을 보던 동안 지난 확인 요청은 이미 처리된 것으로
+    const keep=sim.queue.length?sim.queue.pop():null; sim.queue.forEach(i=>sim.status[i]=sim.room[i].ai?'caught':'false'); sim.queue=keep!==null?[keep]:[];
+    if(ps.target!==null){ sim.status[ps.target]=sim.room[ps.target].ai?'caught':'false'; ps.target=null; }
+    if(keep!==null){ const p=pathTo(keep).pop(); proctor.position.set(p.x,0,p.z); } }
+  if(ps.target===null && sim.queue.length){ ps.target=sim.queue.shift(); ps.path=pathTo(ps.target); ps.checking=0; }
+  if(ps.target!==null){
+    if(ps.path.length){ const nxt=ps.path[0], d=nxt.clone().sub(proctor.position); d.y=0; const L=d.length();
+      if(L<0.04) ps.path.shift(); else { const k=Math.min(1,SPEED*dt/L); proctor.position.addScaledVector(d,k); proctor.rotation.y=Math.atan2(-d.x,-d.z); walkPh+=dt*9; proctor.position.y=Math.abs(Math.sin(walkPh))*0.018; } }
+    else { const sp=students[ps.target].g.position; proctor.rotation.y=Math.atan2(-(sp.x-proctor.position.x),-(sp.z-proctor.position.z)); proctor.position.y=0;
+      ps.checking+=dt; if(ps.checking>=CHECK_SEC){ const i=ps.target; sim.status[i]=sim.room[i].ai?'caught':'false'; ps.target=null; } }
+  }
+  const total=D.DURATION*TICK, remain=Math.max(0,total-sim.t), mins=remain/total*45;
+  $('clock').textContent=`리플레이 · 남은 시험 시간 ${String(Math.floor(mins)).padStart(2,'0')}:${String(Math.floor((mins%1)*60)).padStart(2,'0')}`;
+  if(sim.t>=total){
+    sim.queue.forEach(i=>sim.status[i]=sim.room[i].ai?'caught':'false'); if(ps.target!==null){ const i=ps.target; sim.status[i]=sim.room[i].ai?'caught':'false'; ps.target=null; }
+    sim.queue=[]; sim.done=true; $('clock').textContent='리플레이 끝';
+    sim.room.forEach((s,i)=>{ if(s.ai && sim.firstHit[i]===null) sim.status[i]='missed'; });
+    if(selected!==null) renderHud();
+  }
+}
+
+/* ---------- 학생 행동 애니메이션(사람처럼 작고 불규칙하게) ---------- */
+const clamp01=v=>Math.max(0,Math.min(1,v)), ease=t=>t*t*(3-2*t);
+function animateStudent(s,dt,time){
+  if(MODE==='break') return animateBreak(s,dt,time);
+  const st=curStudent(s.i), v=curValues(s.i), a=s.anim, status=sim?sim.status[s.i]:'none';
+  if(status==='caught'){ s.g.visible=false; return; } s.g.visible=true;
+  // 호흡·자세 미세 움직임
+  a.breath+=dt*1.6; s.body.scale.set(1+Math.sin(a.breath)*0.006,1,1+Math.sin(a.breath)*0.01);
+  // ① 시선 고정: 고정 시간 값이 클수록 눈동자가 오래 멈춤 + 고개를 들고 앞(렌즈 속 화면)을 응시
+  const fix=v.gaze*0.3; a.saccadeT-=dt;
+  if(a.saccadeT<=0){ a.saccadeT=fix*(0.7+Math.random()*0.6); a.lookX=(Math.random()-.5)*0.007; a.lookY=(Math.random()-.5)*0.004-0.001; }
+  s.pupils.forEach(p=>{ const k=Math.min(1,dt*30); p.position.x+=((p.userData.bx??(p.userData.bx=p.position.x))+a.lookX-p.position.x)*k; p.position.y+=((p.userData.by??(p.userData.by=p.position.y))+a.lookY-p.position.y)*k; });
+  const fixed=v.gaze>=6;
+  a.shift-=dt; if(a.shift<=0){ a.shift=3+Math.random()*6; a.yawT=(Math.random()-.5)*(fixed?0.04:0.25); }
+  a.yaw+=((a.yawT||0)-a.yaw)*Math.min(1,dt*2);
+  const pitchTarget=fixed?0.02:0.42;
+  a.pitch+=(pitchTarget-a.pitch)*Math.min(1,dt*2.5);
+  s.neck.rotation.set(-a.pitch,a.yaw,0,'YXZ');
+  // ② 안경다리 터치: 분당 터치 수에 비례해 손을 올려 안경다리를 만짐
+  if(st.glasses){
+    a.nextTouch-=dt;
+    if(a.touchT<0 && a.nextTouch<=0){ if(v.touch>0.3) a.touchT=0; else a.nextTouch=1; }
+    if(a.touchT>=0){ a.touchT+=dt; if(a.touchT>1.4){ a.touchT=-1; a.nextTouch=(9/Math.max(0.5,v.touch))*(0.6+Math.random()*0.8); } }
+  } else a.touchT=-1;
+  const tp=a.touchT<0?0:ease(Math.sin(Math.PI*clamp01(a.touchT/1.4)));
+  a.writeP+=dt*(5+Math.sin(time*0.7+s.i)*2);
+  const W_=POSE.write, T_=POSE.touch, wob=(Math.sin(a.writeP)*0.025+Math.sin(a.writeP*0.37)*0.02)*(1-tp)*(fixed?0.2:1);
+  s.shoulder.rotation.set(W_.sx+(T_.sx-W_.sx)*tp+wob,0,W_.sz+(T_.sz-W_.sz)*tp);
+  s.elbow.rotation.set(W_.ex+(T_.ex-W_.ex)*tp+wob*0.6,0,W_.ez+(T_.ez-W_.ez)*tp);
+  // ③ 렌즈 반사광: 값이 클수록 렌즈가 반짝임(뒤에서 봐도 보이도록 가림 무시)
+  const glow=st.glasses?clamp01((v.reflect-38)/50):0;
+  a.glintPh+=dt*(1.5+glow*4);
+  s.glints.forEach((gl,k)=>{ const tw=0.7+0.3*Math.sin(a.glintPh+k*1.9); gl.material.opacity=glow*tw*0.95; gl.scale.setScalar(0.02+0.06*glow*tw); });
+  // ④ 안경테 온도: 34°C를 넘으면 안경테 양옆에서 옅은 김이 피어오름(온도에 비례)
+  const heat=st.glasses?clamp01((v.temp-34.2)/5):0;
+  a.steamAcc+=dt*heat*7;
+  s.steam.forEach(p=>{
+    if(p.life<=0 && a.steamAcc>=1){ a.steamAcc-=1; p.life=1; const side=Math.random()<.5?-1:1;
+      p.sp.position.set(side*0.062,0.135,-0.06+Math.random()*0.09); p.vx=side*(0.006+Math.random()*0.012); p.vz=(Math.random()-.5)*0.012; p.rot=(Math.random()-.5); }
+    if(p.life>0){ p.life-=dt*0.6; p.sp.position.y+=dt*0.07; p.sp.position.x+=p.vx*dt; p.sp.position.z+=p.vz*dt; p.sp.material.rotation+=p.rot*dt;
+      p.sp.material.opacity=0.5*Math.sin(Math.PI*p.life)*(0.4+heat*0.6); p.sp.scale.setScalar(0.03+(1-p.life)*0.07); }
+    else p.sp.material.opacity=0;
+  });
+  // 상태 링(은은하게)
+  const rm=s.ring.material;
+  if(status==='request'){ rm.color.set('#ff4d5e'); rm.opacity=0.45+0.25*Math.sin(time*5); }
+  else if(status==='false'){ rm.color.set('#ffb547'); rm.opacity=0.5; }
+  else if(status==='missed'){ rm.color.set('#ff4d5e'); rm.opacity=0.3; }
+  else rm.opacity=0;
+}
+
+/* ---------- 라벨 갱신 ---------- */
+const vtmp=new THREE.Vector3();
+const STATUS_TXT={request:'확인 요청',caught:'🚫 퇴장 조치',false:'😥 억울한 의심',missed:'❌ 놓친 AI안경'};
+function updateLabels(){
+  const w=stage.clientWidth,h=stage.clientHeight, rule=window.rule;
+  students.forEach((s,i)=>{
+    const st=sim?sim.status[i]:'none', d=labels[i];
+    if(MODE==='break'){ d.style.display='none'; return; }
+    vtmp.set(s.g.position.x, st==='caught'?1.0:1.55, s.g.position.z-0.05).project(camera);
+    if(vtmp.z>1||Math.abs(vtmp.x)>1.1||Math.abs(vtmp.y)>1.1){ d.style.display='none'; return; } d.style.display='block';
+    d.style.left=((vtmp.x+1)/2*w)+'px'; d.style.top=((1-vtmp.y)/2*h)+'px';
+    let html=st!=='none'?`<span class="st ${st}">${STATUS_TXT[st]}</span>`:'';
+    html+=`<span class="no">${String(i+1).padStart(2,'0')}</span>`;
+    if(showBars && sim && sim.step>=0 && st!=='caught'){
+      const v=curValues(i), f=D.dangerFlags(v,rule);
+      html+='<div class="mini">'+S.map((sen,k)=>{ const pct=clamp01((v[sen.key]-sen.min)/(sen.max-sen.min))*100;
+        const col=!rule.enabled[sen.key]?'#334155':f[k]?'#ff5c6c':'#9fb3c8'; return `<i><b style="width:${pct}%;background:${col}"></b></i>`; }).join('')+'</div>';
+    }
+    if(d._h!==html){ d.innerHTML=html; d._h=html; }
+  });
+}
+
+/* ---------- 학생 클릭 → 분석값 ---------- */
+const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let downAt=null;
+renderer.domElement.addEventListener('pointerdown',e=>downAt=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(MODE==='break'||!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>5) return;
+  const r=renderer.domElement.getBoundingClientRect(); mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mouse,camera);
+  const hit=ray.intersectObjects(students.flatMap(s=>s.g.visible?s.pick:[]),false)[0];
+  selected=hit?hit.object.userData.seat:null; $('hud').hidden=selected===null; if(selected!==null) renderHud();
+});
+function renderHud(){
+  const i=selected, v=curValues(i), rule=window.rule, f=D.dangerFlags(v,rule), st=curStudent(i);
+  let h=`<h4>좌석 ${String(i+1).padStart(2,'0')} · AI 카메라 분석 (3초 평균)</h4>`;
+  S.forEach((s,k)=>{ const pct=clamp01((v[s.key]-s.min)/(s.max-s.min))*100, tp=clamp01((rule.th[s.key]-s.min)/(s.max-s.min))*100;
+    h+=`<div class="r"><div><span style="opacity:${rule.enabled[s.key]?1:.45}">${s.name}</span><span class="v" style="color:${f[k]?'#ff9aa6':'#cfe0f0'}">${(s.digits?(+v[s.key]).toFixed(s.digits):Math.round(v[s.key]))+s.unit}${f[k]?' ⚠':''}</span></div>
+      <div class="bar"><b style="width:${pct}%;background:${f[k]?'#ff5c6c':'#9fb3c8'}"></b>${rule.enabled[s.key]?`<s style="left:${tp}%"></s>`:''}</div></div>`; });
+  if(sim&&sim.done) h+=`<div style="margin-top:6px;font-weight:900;color:${st.ai?'#ff9aa6':'#a7f3d0'}">정답: ${D.TYPES[st.type].label}</div>`;
+  else if(!sim) h+=`<div class="note">시험 시작 전 미리보기입니다.</div>`;
+  $('hud').innerHTML=h;
+}
+
+/* ---------- 렌더 루프 ---------- */
+function resize(){ const w=stage.clientWidth, h=Math.max(520,stage.clientHeight); if(!w) return; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+addEventListener('resize',resize); new ResizeObserver(resize).observe(stage); resize();
+const clk=new THREE.Clock(); let hudAcc=0, idleAcc=0;
+function frame(){
+  requestAnimationFrame(frame);
+  if(stage.offsetParent===null) return;
+  const dt=Math.min(0.1,clk.getDelta()), time=clk.elapsedTime;
+  if(tween){ tween.k=Math.min(1,tween.k+dt*1.4); const e=1-Math.pow(1-tween.k,3);
+    camera.position.lerpVectors(tween.from,tween.to,e); controls.target.lerpVectors(tween.tf,tween.tt,e); if(tween.k>=1) tween=null; }
+  if(!sim){ idleAcc+=dt; if(idleAcc>0.5){ idleAcc=0; idleVals=idleRoom.map(s=>D.measure(s,idleR)); } }
+  simUpdate(dt);
+  students.forEach(s=>animateStudent(s,dt,time));
+  camMeshes.forEach((c,k)=>c.led.visible=Math.floor(time*1.2+k)%2===0);
+  const now=new Date(); clock.userData.hp.rotation.z=-((now.getHours()%12)+now.getMinutes()/60)/12*Math.PI*2; clock.userData.mp.rotation.z=-now.getMinutes()/60*Math.PI*2;
+  $('legend3d').style.display=MODE==='break'?'none':'block';
+  controls.update(); renderer.render(scene,camera); updateLabels();
+  hudAcc+=dt; if(selected!==null && hudAcc>0.25){ hudAcc=0; renderHud(); }
+}
+frame();
+window.__aig3d={scene,camera,controls,students,get sim(){return sim;},setView};
+
+</script>
+</body>
+</html>
