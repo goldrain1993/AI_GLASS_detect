@@ -185,11 +185,40 @@ body:not(.prestart) .titlecard{display:none}
 .clue{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .clue div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55}
 .clue b{font-size:13.5px}
+/* 로그인·현황판 */
+.login-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:10px}
+.login-box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.login-box h2{margin:0 0 8px}
+.login-row{display:flex;gap:8px;margin:8px 0}
+.login-row select,.login-row input{flex:1;min-width:0;background:#0c141c;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit}
+.login-box .primary,.login-box .ghost{width:100%;margin-top:6px}
+.ghost{background:#0c141c;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 18px;font-weight:800}
+.login-msg{min-height:20px;margin-top:8px;font-size:13px;color:var(--warn)}
+.login-off{font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:6px}
+#whoChip[hidden],#boardBtn[hidden],#logoutBtn[hidden]{display:none}
+.cb-wrap{width:min(1180px,100%)}
+.cb-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.cb-top select{background:#0c141c;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
+.cb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.cb-card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:13px;line-height:1.55}
+.cb-card.mine{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.cb-head{display:flex;justify-content:space-between;font-weight:900;font-size:14.5px;margin-bottom:4px}
+.cb-count{font-family:var(--mono);font-size:12px;color:var(--muted);font-weight:700}
+.cb-names{color:#c7d5e3}
+.cb-mem{white-space:nowrap}
+.cb-score{margin-top:5px}
+.cb-legend{color:#ffd76a}
+.cb-design{margin-top:4px;font-size:12px;color:#a9bdd0;background:#0c141c;border-radius:8px;padding:6px 8px}
+.cb-medal{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:linear-gradient(#ffe38a,#d9a21b);color:#3a2800;font-size:12px;margin-right:5px}
+.cb-del,.cb-reset{background:#2a1519;color:#ffb3bb;border:1px solid #6b2a33;border-radius:7px;padding:2px 7px;font-size:11.5px;font-weight:800}
+.cb-reset{margin-top:7px}
+.muted{color:var(--muted)}
 .primary{background:var(--accent);color:#06231f;border:0;border-radius:10px;padding:10px 18px;font-weight:900}
 .toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);padding:9px 16px;border-radius:10px;font-weight:800;font-size:14px;pointer-events:none;opacity:0;transition:opacity .25s;background:#123d2a;color:#b7f7d2;border:1px solid #2f8a5c;z-index:20}
 .toast.show{opacity:1}
 @media (max-width:1050px){main{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}}
 </style>
+<script src="./aiglass_classroom.js?v=1"></script>
 <script type="importmap">
 {"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}
 </script>
@@ -197,9 +226,12 @@ body:not(.prestart) .titlecard{display:none}
 <body class="prestart">
 <div class="app">
   <header>
-    <div class="brand">AI안경 탐지 연구소<small>AI-CCTV EXAM ROOM SYSTEM · PROTOTYPE v12</small></div>
+    <div class="brand">AI안경 탐지 연구소<small>AI-CCTV EXAM ROOM SYSTEM · PROTOTYPE v13</small></div>
     <span class="rec"><i></i>REC</span>
     <div class="spacer"></div>
+    <span class="chip" id="whoChip" hidden></span>
+    <button class="chip" id="boardBtn" hidden>📋 현황판</button>
+    <button class="chip" id="logoutBtn" hidden>로그아웃</button>
     <span class="chip" id="clock">쉬는 시간 · 시험 10분 전</span>
     <button class="chip" id="helpBtn">❓ 설명 다시 보기</button>
   </header>
@@ -314,6 +346,43 @@ body:not(.prestart) .titlecard{display:none}
   </main>
 </div>
 
+<div class="overlay" id="loginBox" hidden>
+  <div class="modal">
+    <h1>연구소 입장</h1>
+    <p>학교 Google 계정으로 로그인하면 <b>조별 형성평가 기록</b>이 저장되고 <b>현황판</b>에서 우리 반 순위를 볼 수 있어요.</p>
+    <div class="login-grid">
+      <div class="login-box">
+        <h2>🧑‍🎓 학생 입장</h2>
+        <div class="login-row"><select id="lgClass"></select><select id="lgGroup"></select></div>
+        <div class="login-row"><input id="lgName" maxlength="18" placeholder="이름" autocomplete="off"></div>
+        <button class="primary" id="lgStudent">학교 Google 계정으로 입장</button>
+        <div class="login-off" id="lgCap"></div>
+      </div>
+      <div class="login-box">
+        <h2>👩‍🏫 교사</h2>
+        <button class="ghost" id="lgTeacher">교사 Google 로그인</button>
+        <h2 style="margin-top:14px">👀 게스트</h2>
+        <button class="ghost" id="lgGuest">로그인 없이 체험하기</button>
+        <div class="login-off">게스트의 형성평가 기록은 이 브라우저에만 남고 현황판에는 나오지 않습니다.</div>
+      </div>
+    </div>
+    <div class="login-msg" id="lgMsg"></div>
+  </div>
+</div>
+<div class="overlay" id="classBoard" hidden>
+  <div class="modal cb-wrap">
+    <div class="cb-top">
+      <h1 style="margin:0;flex:1">📋 형성평가 현황판</h1>
+      <select id="cbClass"></select>
+      <span id="cbAdmin" hidden><button class="ghost" id="cbAddClass">＋ 반 추가</button> <button class="ghost" id="cbAddGroup">＋ 이 반에 조 추가</button></span>
+      <button class="ghost" id="cbClose">닫기</button>
+    </div>
+    <div class="note" id="cbSummary" style="margin-bottom:8px"></div>
+    <div class="note">순위: 형성평가 최고 점수 → 같으면 먼저 달성한 조. <span class="cb-medal">1</span>반 1위 · 🏆 전체 1위 · 설계는 해당 조와 교사만 볼 수 있어요.</div>
+    <div class="login-msg" id="cbMsg"></div>
+    <div class="cb-grid" id="cbGrid"></div>
+  </div>
+</div>
 <div class="overlay" id="intro" hidden>
   <div class="modal">
     <h1>AI CCTV 시험 감독 시스템을 설계하라</h1>
@@ -661,27 +730,30 @@ window.showPractice=function(stats,byType){
 };
 
 /* ---------- 형성평가: 시험실 100개, 최대 10회, 3분 대기 ----------
- * 지금은 로그인 전 단계라 도전 기록을 이 브라우저(localStorage)에만 저장한다.
- * (로그인·서버 저장 기능을 붙일 때 서버 기록으로 옮겨 우회를 막을 예정)
+ * 학생(조 로그인): 조 단위로 Firebase에 기록 → 10회 제한·3분 대기를 서버 시각으로 검사(조원 공용)
+ * 게스트·교사: 예전처럼 이 브라우저(localStorage 'aiglass.eval.v1')에만 기록 (기존 기록 그대로 유지)
  */
 const EVAL_MAX=10, EVAL_COOLDOWN=3*60*1000, EVAL_KEY='aiglass.eval.v1';
 let evalState=(()=>{ try{ return JSON.parse(localStorage.getItem(EVAL_KEY))||{history:[]}; }catch(e){ return {history:[]}; } })();
 function saveEval(){ try{ localStorage.setItem(EVAL_KEY,JSON.stringify(evalState)); }catch(e){} }
-function cooldownLeft(){ const last=evalState.history[evalState.history.length-1]; return last?Math.max(0,last.at+EVAL_COOLDOWN-Date.now()):0; }
-let evalArmed=0;
+function teamEval(){ return window.AIG_CLASS?.evalState?.()||null; }       // 조 로그인 중이면 서버 기록
+function curEval(){ return teamEval()||evalState; }
+function cooldownLeft(){ const E=curEval(), last=E.lastAt||(E.history.length?E.history[E.history.length-1].at:0); return last?Math.max(0,last+EVAL_COOLDOWN-Date.now()):0; }
+let evalArmed=0, evalBusy=false;
 function renderEval(){
   if(typeof evalState==='undefined') return;
-  const used=evalState.history.length, left=cooldownLeft(), on=S.some(s=>rule.enabled[s.key]);
+  const E=curEval(), used=E.history.length, left=cooldownLeft(), on=S.some(s=>rule.enabled[s.key]);
   $('evalRule').innerHTML='<b>도전할 설계</b><br>'+(on?ruleText(rule):'<span style="color:var(--danger)">센서를 하나 이상 사용해야 합니다.</span>')+
     '<br><span class="note">설계는 「시스템 설계·연습」 탭에서 바꿀 수 있습니다.</span>';
   $('attempts').innerHTML=Array.from({length:EVAL_MAX},(_,i)=>`<i class="${i<used?'used':''}" title="${i<used?'사용함':'남음'}"></i>`).join('');
   const btn=$('runEval');
-  if(evalArmed) return;
+  if(evalArmed||evalBusy) return;
   if(used>=EVAL_MAX){ btn.disabled=true; btn.innerHTML='도전 횟수를 모두 사용했습니다'; $('cool').textContent=''; }
   else if(left>0){ btn.disabled=true; btn.innerHTML=`🏆 형성평가 도전 <small>${EVAL_MAX-used}회 남음</small>`;
     const sec=Math.ceil(left/1000); $('cool').textContent=`⏳ 다음 도전까지 ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`; }
   else { btn.disabled=!on; btn.innerHTML=`🏆 형성평가 도전 <small>${EVAL_MAX-used}회 남음 · 도전 후 3분 동안 다시 도전할 수 없습니다</small>`; $('cool').textContent=''; }
-  const hist=evalState.history;
+  const hist=E.history;
+  $('bestScore').textContent=''; $('evalHist').innerHTML='<div class="empty">-</div>';
   if(hist.length){
     const best=hist.reduce((a,b)=>b.score>a.score?b:a);
     $('bestScore').textContent=`최고 ${best.score}점 (${best.rank})`;
@@ -692,22 +764,32 @@ function renderEval(){
 function showEval(ev, at){
   $('evalResult').innerHTML=`<div class="note" style="margin-bottom:6px">${new Date(at).toLocaleTimeString('ko-KR')} 도전 · 시험실 100개 · 학생 2,400명 (AI안경 300명)</div>`+countsHTML(ev.stats)+
     `<div class="grade"><div class="g ${ev.rank}">${ev.rank}</div><div class="sc"><b style="font-size:17px">${ev.score}점</b> / 100<br>공정성 ${ev.fairness.toFixed(1)} + 인권 ${ev.rights.toFixed(1)}</div></div>`+
-    `<div class="note">${RANK_DESC[ev.rank]}</div>`+causeHTML(ev.byType);
+    `<div class="note">${RANK_DESC[ev.rank]}</div>`+(ev.byType?causeHTML(ev.byType):'');
 }
 $('runEval').addEventListener('click',()=>{
-  if(evalState.history.length>=EVAL_MAX || cooldownLeft()>0) return;
+  const E=curEval();
+  if(evalBusy || E.history.length>=EVAL_MAX || cooldownLeft()>0) return;
   // 페이지 안 확인 단계(브라우저 confirm 창 대신): 4초 안에 한 번 더 눌러야 실행
   if(!evalArmed || Date.now()-evalArmed>4000){
-    evalArmed=Date.now(); $('runEval').innerHTML=`정말 도전할까요? <small>한 번 더 누르면 ${EVAL_MAX-evalState.history.length}회 중 1회를 사용합니다</small>`;
+    evalArmed=Date.now(); $('runEval').innerHTML=`정말 도전할까요? <small>한 번 더 누르면 ${EVAL_MAX-E.history.length}회 중 1회를 사용합니다${teamEval()?' (조원 공용)':''}</small>`;
     setTimeout(()=>{ if(evalArmed && Date.now()-evalArmed>=4000){ evalArmed=0; renderEval(); } },4100);
     return;
   }
   evalArmed=0; $('runEval').disabled=true; $('runEval').textContent='검증 중…';
-  setTimeout(()=>{
+  evalBusy=true;
+  setTimeout(async()=>{
     const snap=JSON.parse(JSON.stringify(rule)), ev=AIG_DATA.evaluate(snap,SEEDS100), at=Date.now();
-    evalState.history.push({at, rule:snap, ruleText:ruleText(snap), score:ev.score, rank:ev.rank, stats:ev.stats, byType:ev.byType});
-    saveEval(); showEval(ev,at); renderEval();
-    if(ev.rank==='LEGEND') toast('🏆 LEGEND 달성!');
+    try{
+      if(teamEval()){   // 조 기록: 서버가 받아들여야 결과를 보여 줌(횟수·대기 시간 우회 방지)
+        await window.AIG_CLASS.recordEval({rule:snap, ruleText:ruleText(snap), score:ev.score, rank:ev.rank, stats:ev.stats});
+      }else{
+        evalState.history.push({at, rule:snap, ruleText:ruleText(snap), score:ev.score, rank:ev.rank, stats:ev.stats, byType:ev.byType});
+        saveEval();
+      }
+      showEval(ev,at);
+      if(ev.rank==='LEGEND') toast('🏆 LEGEND 달성!');
+    }catch(e){ toast('⚠ '+(e.message||e)); }
+    finally{ evalBusy=false; renderEval(); }
   },30);
 });
 document.querySelectorAll('.ptab').forEach(t=>t.addEventListener('click',()=>{
@@ -716,9 +798,65 @@ document.querySelectorAll('.ptab').forEach(t=>t.addEventListener('click',()=>{
   renderEval();
 }));
 setInterval(()=>{ if(!$('ppane-eval').hidden || cooldownLeft()>0) renderEval(); },1000);
-(()=>{ const h=evalState.history; if(h.length){ const x=h[h.length-1]; showEval({...x,...AIG_DATA.scoreOf(x.stats)},x.at); } })();
+// 마지막 도전 결과 표시: 저장된 설계로 같은 시험실 100개를 다시 계산(결과가 항상 같음)
+let shownEvalKey='';
+function showLastEval(){
+  const E=curEval(), x=E.history[E.history.length-1], key=(teamEval()?'team':'local')+':'+E.history.length;
+  if(key===shownEvalKey) return; shownEvalKey=key;
+  if(!x){ $('evalResult').innerHTML='<div class="empty">아직 도전 기록이 없습니다. 연습으로 충분히 설계를 다듬은 뒤 도전하세요.</div>'; return; }
+  if(x.rule&&x.rule.enabled) showEval(AIG_DATA.evaluate(x.rule,SEEDS100),x.at);
+  else if(x.stats) showEval({...x,...AIG_DATA.scoreOf(x.stats)},x.at);
+}
+showLastEval();
 
-$('beginBtn').addEventListener('click',()=>$('intro').hidden=false);
+/* ---------- 로그인 · 현황판 연결 (aiglass_classroom.js) ---------- */
+const CLS=window.AIG_CLASS;
+let afterLogin=null;
+function renderAccount(){
+  if(!CLS) return;
+  const i=CLS.info(), on=i.mode==='student'||i.mode==='teacher';
+  $('whoChip').hidden=i.mode==='none';
+  $('whoChip').textContent=i.mode==='student'?`${i.team.c}반 ${i.team.g}조 · ${i.memberNames.join(', ')}`:i.mode==='teacher'?'👩‍🏫 교사':i.mode==='guest'?'게스트':'';
+  $('boardBtn').hidden=!on; $('logoutBtn').hidden=i.mode==='none';
+  const off=!i.configured;
+  $('lgStudent').disabled=off; $('lgTeacher').disabled=off;
+  if(off && !$('loginBox').hidden) $('lgMsg').textContent='학급 로그인은 아직 준비 중입니다. 게스트로 체험할 수 있어요.'+(i.initError?` (${i.initError})`:'');
+  renderEval(); showLastEval();
+}
+async function fillGroups(){
+  const c=Number($('lgClass').value), n=CLS?await CLS.readGroupCount(c):15, old=$('lgGroup').value;
+  $('lgGroup').innerHTML=Array.from({length:n},(_,k)=>`<option value="${k+1}">${k+1}조</option>`).join('');
+  if(old&&Number(old)<=n) $('lgGroup').value=old; capNote();
+}
+function capNote(){ const c=Number($('lgClass').value), g=Number($('lgGroup').value); $('lgCap').textContent=CLS?`${c}반 ${g}조는 ${CLS.cap(c,g)}명이 함께 쓰는 조입니다. 도전 횟수 10회는 조원이 함께 씁니다.`:''; }
+async function openLogin(next){
+  afterLogin=next; $('lgMsg').textContent=''; $('loginBox').hidden=false;
+  const n=CLS?await CLS.readClassCount():11, old=$('lgClass').value;
+  $('lgClass').innerHTML=Array.from({length:n},(_,k)=>`<option value="${k+1}">${k+1}반</option>`).join('');
+  if(old) $('lgClass').value=old; await fillGroups(); renderAccount();
+}
+function loginDone(){ $('loginBox').hidden=true; const f=afterLogin; afterLogin=null; if(f) f(); }
+async function tryLogin(btn,fn){
+  const all=['lgStudent','lgTeacher','lgGuest']; all.forEach(id=>$(id).disabled=true); $('lgMsg').textContent='로그인 중…';
+  try{ await fn(); $('lgMsg').textContent=''; loginDone(); }
+  catch(e){ $('lgMsg').textContent='⚠ '+(e.code==='auth/popup-closed-by-user'?'로그인 창이 닫혔습니다.':e.code==='PERMISSION_DENIED'||/permission/i.test(e.message||'')?'권한이 없습니다. 학교 계정인지, 반·조가 맞는지 확인해 주세요.':(e.message||e)); }
+  finally{ all.forEach(id=>$(id).disabled=false); renderAccount(); }
+}
+$('lgClass').addEventListener('change',fillGroups);
+$('lgGroup').addEventListener('change',capNote);
+$('lgStudent').addEventListener('click',()=>tryLogin('s',()=>CLS.loginStudent(Number($('lgClass').value),Number($('lgGroup').value),$('lgName').value)));
+$('lgTeacher').addEventListener('click',()=>tryLogin('t',()=>CLS.loginTeacher()));
+$('lgGuest').addEventListener('click',()=>{ CLS?CLS.enterGuest():0; loginDone(); renderAccount(); });
+$('boardBtn').addEventListener('click',()=>CLS.openBoard());
+$('logoutBtn').addEventListener('click',async()=>{ if(!confirm('로그아웃할까요?'))return; await CLS.logout(); renderAccount();
+  if(!document.body.classList.contains('prestart')) openLogin(null);   // 활동 중 로그아웃 → 바로 다시 입장 화면
+});
+if(CLS){ CLS.on(renderAccount); CLS.ready.then(renderAccount); }
+
+$('beginBtn').addEventListener('click',()=>{
+  const go=()=>$('intro').hidden=false;
+  if(CLS && CLS.info().mode==='none') openLogin(go); else go();
+});
 $('runPractice').addEventListener('click',startRun);
 $('startBtn').addEventListener('click',()=>{
   $('intro').hidden=true;

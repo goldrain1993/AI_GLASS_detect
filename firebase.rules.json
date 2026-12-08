@@ -1,0 +1,176 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "aiglass-v1": {
+      "public": {
+        ".read": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) || (auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com')",
+        "settings": {
+          "classCount": {
+            ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com')",
+            ".validate": "newData.isNumber() && newData.val() >= 11 && newData.val() <= 20"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "classes": {
+          "$class": {
+            ".validate": "$class.matches(/^c([1-9]|1[0-9]|20)$/)",
+            "settings": {
+              "groupCount": {
+                ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com')",
+                ".validate": "newData.isNumber() && newData.val() >= 15 && newData.val() <= 30"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "teams": {
+              "$group": {
+                ".validate": "$group.matches(/^g([1-9]|[12][0-9]|30)$/)",
+                "members": {
+                  "student1": {
+                    ".write": "((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) && newData.exists() && newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid)) || ((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com') && data.exists() && !newData.exists())",
+                    ".validate": "newData.hasChildren(['uid','displayName','joinedAt'])",
+                    "uid": {
+                      ".validate": "newData.isString() && newData.val() === auth.uid"
+                    },
+                    "displayName": {
+                      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 18"
+                    },
+                    "joinedAt": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  },
+                  "student2": {
+                    ".write": "((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) && root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').exists() && root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() !== auth.uid && newData.exists() && newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid)) || ((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com') && data.exists() && !newData.exists())",
+                    ".validate": "newData.hasChildren(['uid','displayName','joinedAt'])",
+                    "uid": {
+                      ".validate": "newData.isString() && newData.val() === auth.uid"
+                    },
+                    "displayName": {
+                      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 18"
+                    },
+                    "joinedAt": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  },
+                  "student3": {
+                    ".write": "((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) && root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').exists() && root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').val() !== auth.uid && root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').exists() && root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() !== auth.uid && newData.exists() && newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid)) || ((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com') && data.exists() && !newData.exists())",
+                    ".validate": "newData.hasChildren(['uid','displayName','joinedAt'])",
+                    "uid": {
+                      ".validate": "newData.isString() && newData.val() === auth.uid"
+                    },
+                    "displayName": {
+                      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 18"
+                    },
+                    "joinedAt": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                },
+                "eval": {
+                  ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com') || ((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) && (root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() === auth.uid || root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').val() === auth.uid || root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student3/uid').val() === auth.uid) && newData.exists())",
+                  ".validate": "newData.hasChildren(['count','lastAt','history']) && newData.child('count').isNumber() && newData.child('count').val() <= 10 && ((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com') || (((!data.child('count').exists() && newData.child('count').val() === 1) || (data.child('count').exists() && newData.child('count').val() === data.child('count').val() + 1)) && newData.child('lastAt').val() === now && (!data.child('lastAt').exists() || now >= data.child('lastAt').val() + 180000)))",
+                  "count": {
+                    ".validate": "newData.isNumber() && newData.val() >= 1"
+                  },
+                  "lastAt": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "history": {
+                    "$n": {
+                      ".validate": "$n.matches(/^([1-9]|10)$/) && newData.hasChildren(['score','rank','at','by','rule']) && (data.exists() || (newData.child('at').val() === now && newData.child('by').val() === auth.uid))",
+                      "score": {
+                        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+                      },
+                      "rank": {
+                        ".validate": "newData.isString() && (newData.val() === 'LEGEND' || newData.val() === 'S' || newData.val() === 'A' || newData.val() === 'B' || newData.val() === 'C' || newData.val() === 'D')"
+                      },
+                      "at": {
+                        ".validate": "newData.isNumber()"
+                      },
+                      "by": {
+                        ".validate": "newData.isString()"
+                      },
+                      "rule": {
+                        ".validate": "newData.isString() && newData.val().length <= 1500"
+                      },
+                      "caught": {
+                        ".validate": "newData.isNumber()"
+                      },
+                      "missed": {
+                        ".validate": "newData.isNumber()"
+                      },
+                      "falseFlag": {
+                        ".validate": "newData.isNumber()"
+                      },
+                      "$other": {
+                        ".validate": false
+                      }
+                    }
+                  },
+                  "best": {
+                    ".validate": "newData.hasChildren(['score','rank','at','by','rule']) && (data.exists() && data.child('at').val() === newData.child('at').val() || newData.child('at').val() === now)",
+                    "score": {
+                      ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+                    },
+                    "rank": {
+                      ".validate": "newData.isString() && (newData.val() === 'LEGEND' || newData.val() === 'S' || newData.val() === 'A' || newData.val() === 'B' || newData.val() === 'C' || newData.val() === 'D')"
+                    },
+                    "at": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "by": {
+                      ".validate": "newData.isString()"
+                    },
+                    "rule": {
+                      ".validate": "newData.isString() && newData.val().length <= 1500"
+                    },
+                    "caught": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "missed": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "falseFlag": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
