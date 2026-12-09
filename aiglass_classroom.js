@@ -124,7 +124,7 @@ function evalState(){
   const d=evalData||{}, toLocal=t=>Number(t)-serverOffset;
   const history=Object.keys(d.history||{}).map(Number).sort((a,b)=>a-b).map(n=>{const h=d.history[n];
     let rule=null;try{rule=JSON.parse(h.rule)}catch(_){}
-    return {at:toLocal(h.at),score:h.score,rank:h.rank,rule,ruleText:rule?.text||'',stats:{caught:h.caught,missed:h.missed,falseFlag:h.falseFlag}};});
+    return {at:toLocal(h.at),score:h.score,rank:rankLabel(h.score),rule,ruleText:rule?.text||'',stats:{caught:h.caught,missed:h.missed,falseFlag:h.falseFlag}};});
   return {history,count:Number(d.count)||0,lastAt:d.lastAt?toLocal(d.lastAt):0,best:d.best||null};
 }
 async function recordEval(r){
@@ -157,19 +157,17 @@ function entries(data,c){
   return out;
 }
 const rankCmp=(a,b)=>((b.score??-1)-(a.score??-1))||(a.bestAt-b.bestAt)||(a.c-b.c)||(a.g-b.g);
-const rankLabel=s=>s>=97?'LEGEND':s>=90?'S':s>=80?'A':s>=65?'B':s>=50?'C':'D';
+const rankLabel=s=>s>=98?'LEGEND':s>=90?'S':s>=80?'A':s>=65?'B':s>=50?'C':'D';
 function card(e,gold){
-  const teacher=mode==='teacher', canSeeDesign=teacher||e.mine;
+  const teacher=mode==='teacher';
   const names=memberKeys.slice(0,cap(e.c,e.g)).map((k,i)=>{const m=e.mem[k],label=m?.displayName||`${i+1}번 조원 미등록`;
     return teacher&&m?.uid?`<span class="cb-mem">${esc(label)} <button class="cb-del" data-c="${e.c}" data-g="${e.g}" data-s="${k}">등록 삭제</button></span>`:`<span class="cb-mem">${esc(label)}</span>`}).join(' · ');
-  let rule=null;try{rule=JSON.parse(e.ev?.best?.rule||'null')}catch(_){}
   const lbl=e.score===null?'':rankLabel(e.score);
   return `<article class="cb-card ${e.mine?'mine':''}">
     <div class="cb-head"><span>${e.g===gold?'<span class="cb-medal" title="반 1위">1</span>':''}${schoolGold&&schoolGold.c===e.c&&schoolGold.g===e.g?'<span title="전체 1위">🏆</span>':''}${e.g}조 ${e.mine?'(우리 조)':''}</span>
       <span class="cb-count" title="형성평가 사용 횟수">${e.count}/${EVAL_MAX}회</span></div>
     <div class="cb-names">${names}</div>
     <div class="cb-score">📈 형성평가 최고: ${e.score===null?'<span class="muted">미응시</span>':`<b class="${lbl==='LEGEND'?'cb-legend':''}">${lbl}</b> · ${e.score}점`}</div>
-    ${e.score!==null?(canSeeDesign?`<div class="cb-design">설계: ${rule?.text||'-'}</div>`:'<div class="cb-design muted">설계는 해당 조와 교사만 볼 수 있어요</div>'):''}
     ${teacher&&e.count>0?`<button class="cb-reset" data-c="${e.c}" data-g="${e.g}">형성평가 초기화</button>`:''}
   </article>`;
 }

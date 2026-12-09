@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI안경 탐지 연구소 · AI CCTV 시스템 설계 (프로토타입 v14)</title>
+<title>AI안경 탐지 연구소 · AI CCTV 시스템 설계 (프로토타입 v15)</title>
 <style>
 :root{
   --bg:#0b1118; --panel:#111b26; --panel2:#16222f; --line:#24364a;
@@ -218,7 +218,7 @@ body:not(.prestart) .titlecard{display:none}
 .toast.show{opacity:1}
 @media (max-width:1050px){main{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}}
 </style>
-<script src="./aiglass_classroom.js?v=1"></script>
+<script src="./aiglass_classroom.js?v=2"></script>
 <script type="importmap">
 {"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}
 </script>
@@ -226,7 +226,7 @@ body:not(.prestart) .titlecard{display:none}
 <body class="prestart">
 <div class="app">
   <header>
-    <div class="brand">AI안경 탐지 연구소<small>AI-CCTV EXAM ROOM SYSTEM · PROTOTYPE v14</small></div>
+    <div class="brand">AI안경 탐지 연구소<small>AI-CCTV EXAM ROOM SYSTEM · PROTOTYPE v15</small></div>
     <span class="rec"><i></i>REC</span>
     <div class="spacer"></div>
     <span class="chip" id="whoChip" hidden></span>
@@ -378,7 +378,7 @@ body:not(.prestart) .titlecard{display:none}
       <button class="ghost" id="cbClose">닫기</button>
     </div>
     <div class="note" id="cbSummary" style="margin-bottom:8px"></div>
-    <div class="note">순위: 형성평가 최고 점수 → 같으면 먼저 달성한 조. <span class="cb-medal">1</span>반 1위 · 🏆 전체 1위 · 설계는 해당 조와 교사만 볼 수 있어요.</div>
+    <div class="note">순위: 형성평가 최고 점수 → 같으면 먼저 달성한 조. <span class="cb-medal">1</span>반 1위 · 🏆 전체 1위</div>
     <div class="login-msg" id="cbMsg"></div>
     <div class="cb-grid" id="cbGrid"></div>
   </div>
@@ -503,7 +503,7 @@ const AIG_DATA = (() => {
     const missRate=stats.ai?stats.missed/stats.ai:0, falseRate=stats.honest?stats.falseFlag/stats.honest:0;
     const fairness=50*Math.max(0,1-missRate/0.4), rights=50*Math.max(0,1-falseRate/0.4);
     const score=Math.round((fairness+rights)*10)/10;
-    let rank=score>=97?'LEGEND':score>=90?'S':score>=80?'A':score>=65?'B':score>=50?'C':'D';
+    let rank=score>=98?'LEGEND':score>=90?'S':score>=80?'A':score>=65?'B':score>=50?'C':'D';
     return {missRate,falseRate,fairness,rights,score,rank};
   }
   function evaluate(rule, seeds){
@@ -744,6 +744,7 @@ function teamEval(){ return window.AIG_CLASS?.evalState?.()||null; }       // �
 function curEval(){ return teamEval()||evalState; }
 function cooldownLeft(){ const E=curEval(), last=E.lastAt||(E.history.length?E.history[E.history.length-1].at:0); return last?Math.max(0,last+EVAL_COOLDOWN-Date.now()):0; }
 let evalArmed=0, evalBusy=false;
+const rankOf=sc=>sc>=98?'LEGEND':sc>=90?'S':sc>=80?'A':sc>=65?'B':sc>=50?'C':'D';
 function renderEval(){
   if(typeof evalState==='undefined') return;
   const E=curEval(), used=E.history.length, left=cooldownLeft(), on=S.some(s=>rule.enabled[s.key]);
@@ -760,9 +761,9 @@ function renderEval(){
   $('bestScore').textContent=''; $('evalHist').innerHTML='<div class="empty">-</div>';
   if(hist.length){
     const best=hist.reduce((a,b)=>b.score>a.score?b:a);
-    $('bestScore').textContent=`최고 ${best.score}점 (${best.rank})`;
+    $('bestScore').textContent=`최고 ${best.score}점 (${rankOf(best.score)})`;
     $('evalHist').innerHTML='<table class="hist"><thead><tr><th>회차</th><th>점수</th><th>등급</th><th>설계</th></tr></thead><tbody>'+
-      hist.map((x,i)=>`<tr><td>${i+1}</td><td class="num">${x.score}</td><td>${x.rank}</td><td style="white-space:normal">${x.ruleText}</td></tr>`).reverse().join('')+'</tbody></table>';
+      hist.map((x,i)=>`<tr><td>${i+1}</td><td class="num">${x.score}</td><td>${rankOf(x.score)}</td><td style="white-space:normal">${x.ruleText}</td></tr>`).reverse().join('')+'</tbody></table>';
   }
 }
 function showEval(ev, at){
