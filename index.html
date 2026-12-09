@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI안경 탐지 연구소 · AI CCTV 시스템 설계 (프로토타입 v15)</title>
+<title>AI안경 탐지 연구소 · AI CCTV 시스템 설계 (프로토타입 v16)</title>
 <style>
 :root{
   --bg:#0b1118; --panel:#111b26; --panel2:#16222f; --line:#24364a;
@@ -218,7 +218,7 @@ body:not(.prestart) .titlecard{display:none}
 .toast.show{opacity:1}
 @media (max-width:1050px){main{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}}
 </style>
-<script src="./aiglass_classroom.js?v=2"></script>
+<script src="./aiglass_classroom.js?v=3"></script>
 <script type="importmap">
 {"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}
 </script>
@@ -226,7 +226,7 @@ body:not(.prestart) .titlecard{display:none}
 <body class="prestart">
 <div class="app">
   <header>
-    <div class="brand">AI안경 탐지 연구소<small>AI-CCTV EXAM ROOM SYSTEM · PROTOTYPE v15</small></div>
+    <div class="brand">AI안경 탐지 연구소<small>AI-CCTV EXAM ROOM SYSTEM · PROTOTYPE v16</small></div>
     <span class="rec"><i></i>REC</span>
     <div class="spacer"></div>
     <span class="chip" id="whoChip" hidden></span>
@@ -327,7 +327,7 @@ body:not(.prestart) .titlecard{display:none}
         <div class="card">
           <h3>🏆 형성평가 · 시험실 100개<small>학생 2,400명 (AI안경 300명)</small></h3>
           <div class="note" style="font-size:12.5px">지금 설계한 시스템을 처음 보는 시험실 100개에 적용해 점수와 등급을 받습니다.<br>
-            · 최대 <b>10회</b>까지 도전할 수 있습니다.<br>· 한 번 도전하면 <b>3분</b> 동안 다시 도전할 수 없습니다.<br>· 점수 = 공정성(놓치지 않기) 50 + 인권(억울하게 의심하지 않기) 50</div>
+            · <b>10회</b>를 연달아 도전할 수 있습니다.<br>· 10회를 모두 쓰면 <b>3분</b> 쉰 뒤 다시 10회가 채워집니다.<br>· 점수 = 공정성(놓치지 않기) 50 + 인권(억울하게 의심하지 않기) 50</div>
           <div class="summary" id="evalRule"></div>
           <div class="attempts" id="attempts"></div>
           <div class="runbtns"><button class="b3" id="runEval">🏆 형성평가 도전</button></div>
@@ -733,8 +733,8 @@ window.showPractice=function(stats,byType){
     +countsHTML(stats)+causeHTML(byType);
 };
 
-/* ---------- 형성평가: 시험실 100개, 최대 10회, 3분 대기 ----------
- * 학생(조 로그인): 조 단위로 Firebase에 기록 → 10회 제한·3분 대기를 서버 시각으로 검사(조원 공용)
+/* ---------- 형성평가: 시험실 100개, 10회 연속 도전 → 10회를 다 쓰면 3분 대기 후 다시 10회 ----------
+ * 학생(조 로그인): 조 단위로 Firebase에 기록 → 10회마다 3분 대기를 서버 시각으로 검사(조원 공용)
  * 게스트·교사: 예전처럼 이 브라우저(localStorage 'aiglass.eval.v1')에만 기록 (기존 기록 그대로 유지)
  */
 const EVAL_MAX=10, EVAL_COOLDOWN=3*60*1000, EVAL_KEY='aiglass.eval.v1';
@@ -742,7 +742,10 @@ let evalState=(()=>{ try{ return JSON.parse(localStorage.getItem(EVAL_KEY))||{hi
 function saveEval(){ try{ localStorage.setItem(EVAL_KEY,JSON.stringify(evalState)); }catch(e){} }
 function teamEval(){ return window.AIG_CLASS?.evalState?.()||null; }       // 조 로그인 중이면 서버 기록
 function curEval(){ return teamEval()||evalState; }
-function cooldownLeft(){ const E=curEval(), last=E.lastAt||(E.history.length?E.history[E.history.length-1].at:0); return last?Math.max(0,last+EVAL_COOLDOWN-Date.now()):0; }
+// 10회를 한 묶음으로: 묶음을 다 쓴 직후에만 3분 대기
+function cooldownLeft(){ const E=curEval(), used=E.history.length; if(!used||used%EVAL_MAX) return 0;
+  const last=E.lastAt||E.history[used-1].at; return Math.max(0,last+EVAL_COOLDOWN-Date.now()); }
+function setUsed(){ const used=curEval().history.length, r=used%EVAL_MAX; return r?r:(used&&cooldownLeft()>0?EVAL_MAX:0); }
 let evalArmed=0, evalBusy=false;
 const rankOf=sc=>sc>=98?'LEGEND':sc>=90?'S':sc>=80?'A':sc>=65?'B':sc>=50?'C':'D';
 function renderEval(){
@@ -750,13 +753,12 @@ function renderEval(){
   const E=curEval(), used=E.history.length, left=cooldownLeft(), on=S.some(s=>rule.enabled[s.key]);
   $('evalRule').innerHTML='<b>도전할 설계</b><br>'+(on?ruleText(rule):'<span style="color:var(--danger)">센서를 하나 이상 사용해야 합니다.</span>')+
     '<br><span class="note">설계는 「시스템 설계·연습」 탭에서 바꿀 수 있습니다.</span>';
-  $('attempts').innerHTML=Array.from({length:EVAL_MAX},(_,i)=>`<i class="${i<used?'used':''}" title="${i<used?'사용함':'남음'}"></i>`).join('');
+  const su=setUsed(); $('attempts').innerHTML=Array.from({length:EVAL_MAX},(_,i)=>`<i class="${i<su?'used':''}" title="${i<su?'사용함':'남음'}"></i>`).join('');
   const btn=$('runEval');
   if(evalArmed||evalBusy) return;
-  if(used>=EVAL_MAX){ btn.disabled=true; btn.innerHTML='도전 횟수를 모두 사용했습니다'; $('cool').textContent=''; }
-  else if(left>0){ btn.disabled=true; btn.innerHTML=`🏆 형성평가 도전 <small>${EVAL_MAX-used}회 남음</small>`;
+  if(left>0){ btn.disabled=true; btn.innerHTML=`🏆 형성평가 도전 <small>10회를 모두 썼어요 · 3분 뒤 다시 10회가 채워집니다</small>`;
     const sec=Math.ceil(left/1000); $('cool').textContent=`⏳ 다음 도전까지 ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`; }
-  else { btn.disabled=!on; btn.innerHTML=`🏆 형성평가 도전 <small>${EVAL_MAX-used}회 남음 · 도전 후 3분 동안 다시 도전할 수 없습니다</small>`; $('cool').textContent=''; }
+  else { btn.disabled=!on; btn.innerHTML=`🏆 형성평가 도전 <small>이번 묶음 ${EVAL_MAX-su}회 남음 · 지금까지 ${used}회 도전 · 10회를 다 쓰면 3분 대기</small>`; $('cool').textContent=''; }
   const hist=E.history;
   $('bestScore').textContent=''; $('evalHist').innerHTML='<div class="empty">-</div>';
   if(hist.length){
@@ -773,10 +775,10 @@ function showEval(ev, at){
 }
 $('runEval').addEventListener('click',()=>{
   const E=curEval();
-  if(evalBusy || E.history.length>=EVAL_MAX || cooldownLeft()>0) return;
+  if(evalBusy || cooldownLeft()>0) return;
   // 페이지 안 확인 단계(브라우저 confirm 창 대신): 4초 안에 한 번 더 눌러야 실행
   if(!evalArmed || Date.now()-evalArmed>4000){
-    evalArmed=Date.now(); $('runEval').innerHTML=`정말 도전할까요? <small>한 번 더 누르면 ${EVAL_MAX-E.history.length}회 중 1회를 사용합니다${teamEval()?' (조원 공용)':''}</small>`;
+    evalArmed=Date.now(); $('runEval').innerHTML=`정말 도전할까요? <small>한 번 더 누르면 남은 ${EVAL_MAX-setUsed()}회 중 1회를 사용합니다${teamEval()?' (조원 공용)':''}</small>`;
     setTimeout(()=>{ if(evalArmed && Date.now()-evalArmed>=4000){ evalArmed=0; renderEval(); } },4100);
     return;
   }
@@ -833,7 +835,7 @@ async function fillGroups(){
   $('lgGroup').innerHTML=Array.from({length:n},(_,k)=>`<option value="${k+1}">${k+1}조</option>`).join('');
   if(old&&Number(old)<=n) $('lgGroup').value=old; capNote();
 }
-function capNote(){ const c=Number($('lgClass').value), g=Number($('lgGroup').value); $('lgCap').textContent=CLS?`${c}반 ${g}조는 ${CLS.cap(c,g)}명이 함께 쓰는 조입니다. 도전 횟수 10회는 조원이 함께 씁니다.`:''; }
+function capNote(){ const c=Number($('lgClass').value), g=Number($('lgGroup').value); $('lgCap').textContent=CLS?`${c}반 ${g}조는 ${CLS.cap(c,g)}명이 함께 쓰는 조입니다. 형성평가 도전 횟수(10회마다 3분 대기)는 조원이 함께 씁니다.`:''; }
 async function openLogin(next){
   afterLogin=next; $('lgMsg').textContent=''; $('loginBox').hidden=false;
   const n=CLS?await CLS.readClassCount():11, old=$('lgClass').value;

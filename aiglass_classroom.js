@@ -3,7 +3,7 @@
  *  - 학생: 학교 Google 계정(@schoolDomain) + 반·조·이름 → 조의 자리(student1~3)를 원자적으로 등록
  *  - 교사: 등록된 교사 Google 계정 → 현황판 관리(반·조 추가, 조원 등록 삭제, 형성평가 초기화)
  *  - 게스트: 로그인 없이 체험(기록은 이 브라우저에만)
- *  - 형성평가: 조 단위로 서버에 기록. 10회 제한·3분 대기는 Firebase 보안 규칙이 서버 시각으로 검사
+ *  - 형성평가: 조 단위로 서버에 기록. 10회를 다 쓸 때마다 3분 대기 — Firebase 보안 규칙이 서버 시각으로 검사
  *  - 저장 경로: aiglass-v1/public/... (새 Firebase 프로젝트, 네팔과 완전히 분리)
  * ========================================================================= */
 (function(global){
@@ -12,7 +12,7 @@ const ROOT='aiglass-v1/public';
 const CLASS_COUNT=11,MAX_CLASS_COUNT=20,GROUP_COUNT=15,MAX_GROUP_COUNT=30,MAX_NAME=18;
 const TRIPLE_GROUPS=new Set(['1-13','2-2','3-15','5-2','7-6','8-2','9-1','10-4','11-6']); // 네팔과 같은 3인조
 const memberKeys=['student1','student2','student3'];
-const EVAL_MAX=10,EVAL_COOLDOWN=180000;
+const EVAL_MAX=10,EVAL_COOLDOWN=180000,EVAL_LIMIT=999;   // EVAL_MAX: 한 묶음(10회), 묶음을 다 쓰면 3분 대기
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanName=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,MAX_NAME);
@@ -135,13 +135,13 @@ async function recordEval(r){
   const nowLocal=Date.now()+serverOffset;
   const tx=await evalRef.transaction(old=>{
     const o=old||{}, n=(Number(o.count)||0)+1;
-    if(n>EVAL_MAX)return;                                         // 10회 초과 → 취소
-    if(o.lastAt&&nowLocal<Number(o.lastAt)+EVAL_COOLDOWN)return;   // 3분 대기 중 → 취소
+    if(n>EVAL_LIMIT)return;
+    if(n>1&&(n-1)%EVAL_MAX===0&&o.lastAt&&nowLocal<Number(o.lastAt)+EVAL_COOLDOWN)return;   // 10회를 다 쓴 뒤 3분 대기 중 → 취소
     const next={...o,count:n,lastAt:SV,history:{...(o.history||{}),[n]:entry}};
     if(!o.best||Number(o.best.score)<r.score)next.best=entry;
     return next;
   },()=>{},false);
-  if(!tx.committed)throw Error('도전 횟수를 모두 썼거나, 조원이 방금 도전해서 3분 대기 중입니다.');
+  if(!tx.committed)throw Error('10회를 모두 써서 3분 대기 중입니다(조원이 방금 도전했을 수 있어요).');
 }
 
 /* ---------- 현황판 ---------- */
@@ -165,7 +165,7 @@ function card(e,gold){
   const lbl=e.score===null?'':rankLabel(e.score);
   return `<article class="cb-card ${e.mine?'mine':''}">
     <div class="cb-head"><span>${e.g===gold?'<span class="cb-medal" title="반 1위">1</span>':''}${schoolGold&&schoolGold.c===e.c&&schoolGold.g===e.g?'<span title="전체 1위">🏆</span>':''}${e.g}조 ${e.mine?'(우리 조)':''}</span>
-      <span class="cb-count" title="형성평가 사용 횟수">${e.count}/${EVAL_MAX}회</span></div>
+      <span class="cb-count" title="형성평가 도전 횟수">${e.count}회 도전</span></div>
     <div class="cb-names">${names}</div>
     <div class="cb-score">📈 형성평가 최고: ${e.score===null?'<span class="muted">미응시</span>':`<b class="${lbl==='LEGEND'?'cb-legend':''}">${lbl}</b> · ${e.score}점`}</div>
     ${teacher&&e.count>0?`<button class="cb-reset" data-c="${e.c}" data-g="${e.g}">형성평가 초기화</button>`:''}
@@ -208,7 +208,7 @@ function wireBoard(){
     const del=e.target.closest('.cb-del'), reset=e.target.closest('.cb-reset');
     if(del){ const {c,g,s}=del.dataset; if(!confirm(`${c}반 ${g}조의 이 학생 등록을 삭제할까요?\n(형성평가 기록은 지워지지 않습니다)`))return;
       teacherAction(()=>db.ref(teamPath(c,g)+'/members/'+s).remove(),'등록을 삭제했습니다'); }
-    if(reset){ const {c,g}=reset.dataset; if(!confirm(`${c}반 ${g}조의 형성평가 기록(최고 점수·사용 횟수·도전 기록)을 모두 지우고 10회를 다시 줄까요?\n되돌릴 수 없습니다.`))return;
+    if(reset){ const {c,g}=reset.dataset; if(!confirm(`${c}반 ${g}조의 형성평가 기록(최고 점수·사용 횟수·도전 기록)을 모두 지울까요?\n되돌릴 수 없습니다.`))return;
       teacherAction(()=>db.ref(teamPath(c,g)+'/eval').remove(),`${c}반 ${g}조 형성평가를 초기화했습니다`); }
   });
 }

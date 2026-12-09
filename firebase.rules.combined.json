@@ -490,7 +490,7 @@
                 },
                 "eval": {
                   ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com') || ((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) && (root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() === auth.uid || root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').val() === auth.uid || root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student3/uid').val() === auth.uid) && newData.exists())",
-                  ".validate": "newData.hasChildren(['count','lastAt','history']) && newData.child('count').isNumber() && newData.child('count').val() <= 10 && ((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com') || (((!data.child('count').exists() && newData.child('count').val() === 1) || (data.child('count').exists() && newData.child('count').val() === data.child('count').val() + 1)) && newData.child('lastAt').val() === now && (!data.child('lastAt').exists() || now >= data.child('lastAt').val() + 180000)))",
+                  ".validate": "newData.hasChildren(['count','lastAt','history']) && newData.child('count').isNumber() && newData.child('count').val() <= 999 && ((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com') || (((!data.child('count').exists() && newData.child('count').val() === 1) || (data.child('count').exists() && newData.child('count').val() === data.child('count').val() + 1)) && newData.child('lastAt').val() === now && (!data.child('lastAt').exists() || data.child('count').val() % 10 !== 0 || now >= data.child('lastAt').val() + 180000)))",
                   "count": {
                     ".validate": "newData.isNumber() && newData.val() >= 1"
                   },
@@ -499,7 +499,7 @@
                   },
                   "history": {
                     "$n": {
-                      ".validate": "$n.matches(/^([1-9]|10)$/) && newData.hasChildren(['score','rank','at','by','rule']) && (data.exists() || (newData.child('at').val() === now && newData.child('by').val() === auth.uid))",
+                      ".validate": "$n.matches(/^[1-9][0-9]{0,2}$/) && newData.hasChildren(['score','rank','at','by','rule']) && (data.exists() || (newData.child('at').val() === now && newData.child('by').val() === auth.uid))",
                       "score": {
                         ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
                       },
