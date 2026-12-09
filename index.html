@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI안경 탐지 연구소 · AI CCTV 시스템 설계 (프로토타입 v13)</title>
+<title>AI안경 탐지 연구소 · AI CCTV 시스템 설계 (프로토타입 v14)</title>
 <style>
 :root{
   --bg:#0b1118; --panel:#111b26; --panel2:#16222f; --line:#24364a;
@@ -226,7 +226,7 @@ body:not(.prestart) .titlecard{display:none}
 <body class="prestart">
 <div class="app">
   <header>
-    <div class="brand">AI안경 탐지 연구소<small>AI-CCTV EXAM ROOM SYSTEM · PROTOTYPE v13</small></div>
+    <div class="brand">AI안경 탐지 연구소<small>AI-CCTV EXAM ROOM SYSTEM · PROTOTYPE v14</small></div>
     <span class="rec"><i></i>REC</span>
     <div class="spacer"></div>
     <span class="chip" id="whoChip" hidden></span>
@@ -287,7 +287,7 @@ body:not(.prestart) .titlecard{display:none}
             <button class="primary" id="beginBtn">▶ 시뮬레이션 시작</button>
             <div class="note" style="margin-top:8px">마우스로 교실을 돌려 볼 수 있어요 · 드래그: 회전 · 휠: 확대/축소</div>
           </div>
-          <div class="legend3d" id="legend3d">🎬 방금 시험의 리플레이입니다 · 📊 <b>데이터뱅크</b> 탭과 오가며 볼 수 있어요<br>✨ 렌즈 반사광: AI안경은 렌즈 안쪽에 초록·파란 글씨가 비침 (블루라이트 안경은 푸른 반사만)<br> ♨ 김 = 안경테 온도 &nbsp; ✋ 안경다리 만지기 = 터치 &nbsp; 👀 고개를 들고 눈동자가 멈춤 = 시선 고정<br>🕶 리플레이에서는 AI안경의 두꺼운 다리·카메라·표시등이 보입니다</div>
+          <div class="legend3d" id="legend3d">🎬 방금 시험의 리플레이입니다 · 📊 <b>데이터뱅크</b> 탭과 오가며 볼 수 있어요<br>✨ 렌즈 반사광: AI안경은 렌즈 안쪽에 초록·파란 글씨가 비침 (블루라이트 안경은 푸른 반사만)<br> ♨ 김 = 안경테 온도 &nbsp; ✋ 안경다리 만지기 = 터치 &nbsp; 👀 고개를 들고 눈동자가 멈춤 + 앞으로 뻗는 빛줄기 = 시선 고정<br>🕶 리플레이에서는 AI안경의 두꺼운 다리·카메라·표시등이 보입니다</div>
         </div>
       </div>
     </section>
@@ -647,6 +647,7 @@ function startReplay(){
   REPLAY={start:performance.now()}; PHASE='replay'; RUN.vStep=-1; RUN.vDone=false; setTabs();
   $('bankBody').dataset.key=''; renderBank();
   window.dispatchEvent(new CustomEvent('aig-replay-start'));
+  showTab('sim');                       // 리플레이는 3D 교실 화면으로 시작(이후 탭으로 자유롭게 전환)
   requestAnimationFrame(replayLoop);
 }
 function replayLoop(){
@@ -657,8 +658,11 @@ function replayLoop(){
   $('runBar').style.width=Math.min(100,el/SIM_SEC*100)+'%';
   $('replayTabBtn').textContent=`🎬 재생 중 ${Math.max(0,Math.ceil(SIM_SEC-el))}초`;
   if(step!==RUN.vStep){ RUN.vStep=step; renderBank(); }
-  if(el>=SIM_SEC){ RUN.vStep=AIG_DATA.DURATION-1; RUN.vDone=true; PHASE='ready'; REPLAY=null; $('clock').textContent='리플레이 끝'; setTabs(); renderBank();
-    window.dispatchEvent(new CustomEvent('aig-replay-end')); return; }
+  if(el>=SIM_SEC){ // 15초 리플레이가 끝나면 쉬는 시간 교실로 돌아감(데이터뱅크 기록은 그대로 볼 수 있음)
+    RUN.vStep=AIG_DATA.DURATION-1; RUN.vDone=true; PHASE='ready'; REPLAY=null; setTabs(); renderBank();
+    window.dispatchEvent(new CustomEvent('aig-replay-end'));
+    $('clock').textContent='쉬는 시간 · 시험 10분 전'; $('runBar').style.width='0%'; showTab('sim'); toast('🎬 리플레이 끝 · 다시 쉬는 시간입니다');
+    return; }
   requestAnimationFrame(replayLoop);
 }
 $('replayTabBtn').addEventListener('click',startReplay);
@@ -1123,6 +1127,9 @@ function makeStudent(i){
   const cam=new THREE.Mesh(new THREE.CylinderGeometry(0.0055,0.0055,0.006,14),M({color:'#05070a',metalness:.8,roughness:.1})); cam.rotation.x=Math.PI/2; cam.position.set(-0.062,0.02,-0.002); aiKit.add(cam);
   const camRing=new THREE.Mesh(new THREE.TorusGeometry(0.006,0.0012,6,16),M({color:'#9aa4ad',metalness:.9,roughness:.2})); camRing.position.set(-0.062,0.02,-0.005); aiKit.add(camRing);
   const aiLed=new THREE.Mesh(new THREE.SphereGeometry(0.003,8,6),new THREE.MeshBasicMaterial({color:'#5cff9d'})); aiLed.position.set(0.062,0.02,-0.003); aiKit.add(aiLed);
+  // 시선 추적 표시: 시선이 한곳에 오래 고정되면 눈앞으로 옅은 빛줄기(프리즘빛) — v11 효과 복원
+  const gazeBeam=new THREE.Mesh(new THREE.ConeGeometry(0.05,0.55,20,1,true),new THREE.MeshBasicMaterial({color:'#7fe9ff',transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  gazeBeam.rotation.x=-Math.PI/2; gazeBeam.position.set(0,0.128,-0.1-0.275); head.add(gazeBeam);
 
   // 팔: 몸통에 붙임(서거나 엎드려도 같이 움직임)
   function arm(sx){
@@ -1153,7 +1160,7 @@ function makeStudent(i){
   ring.rotation.x=-Math.PI/2; ring.position.set(0,0.004,-0.25); g.add(ring);
   scene.add(g);
   [torso,skull,hairCap].forEach(m=>m.userData.seat=i);
-  return {i,g,rig,legs,body,neck,head,pupils,glasses,glints,huds,aiKit,aiLed,shoulder:R.sh,elbow:R.el,lShoulder:L.sh,lElbow:L.el,steam,ring,pick:[torso,skull,hairCap],
+  return {i,g,rig,legs,body,neck,head,pupils,glasses,glints,huds,aiKit,aiLed,gazeBeam,shoulder:R.sh,elbow:R.el,lShoulder:L.sh,lElbow:L.el,steam,ring,pick:[torso,skull,hairCap],
     props:{pencil,chop,phone,lunch,book}, home:{x,z:z+0.45},
     anim:{touchT:-1,nextTouch:1+Math.random()*3,saccadeT:0,lookX:0,lookY:0,writeP:Math.random()*6,pitch:0.35,yaw:0,steamAcc:0,glintPh:Math.random()*6,breath:Math.random()*6,shift:Math.random()*8}};
 }
@@ -1237,7 +1244,7 @@ students.forEach((s,i)=>{
 function sitPose(s){ s.rig.position.y=0; s.rig.rotation.set(0,0,0); s.legs.forEach(l=>{ l.hip.rotation.set(Math.PI/2,0,0); l.knee.rotation.set(-Math.PI/2,0,0); }); }
 function standPose(s){ s.rig.position.y=0.36; s.legs.forEach(l=>{ l.hip.rotation.set(0,0,0); l.knee.rotation.set(0,0,0); }); }
 function showProps(s,list){ Object.entries(s.props).forEach(([k,o])=>o.visible=list.includes(k)); }
-function hideClues(s){ s.huds.forEach(u=>u.material.opacity=0); s.aiKit.visible=false; s.glints.forEach(g=>g.material.opacity=0); s.steam.forEach(p=>{p.life=0;p.sp.material.opacity=0;}); s.ring.material.opacity=0; }
+function hideClues(s){ s.huds.forEach(u=>u.material.opacity=0); s.aiKit.visible=false; s.gazeBeam.material.opacity=0; s.glints.forEach(g=>g.material.opacity=0); s.steam.forEach(p=>{p.life=0;p.sp.material.opacity=0;}); s.ring.material.opacity=0; }
 const DOWN={sx:0.06,sz:0.07,ex:0.18,ez:0}, DOWNL={sx:0.06,sz:-0.07,ex:0.18,ez:0};
 function animateBreak(s,dt,time){
   const b=s.brk, a=s.anim; b.ph+=dt; b.t+=dt; hideClues(s); s.g.visible=true;
@@ -1301,6 +1308,7 @@ window.addEventListener('aig-replay-start',prepareReplay);
 function toBreak(){ MODE='break'; sim=null; selected=null; $('hud').hidden=true; controls.autoRotate=false;
   applyAppearance(idleRoom); proctor.position.set(1.6,0,-HD+0.62); proctor.rotation.y=Math.PI; labels.forEach(d=>d.style.display='none'); }
 window.addEventListener('aig-run-start',toBreak);
+window.addEventListener('aig-replay-end',toBreak);
 const curValues=i=>(sim&&sim.step>=0)?sim.timeline[sim.step][i]:idleVals[i];
 const curStudent=i=>sim?sim.room[i]:idleRoom[i];
 function pathTo(i){ const {x,z}=seatXZ(i), ax=x+(x<0?0.78:-0.78), frontZ=-HD+1.25, p=proctor.position, pts=[];
@@ -1348,6 +1356,7 @@ function animateStudent(s,dt,time){
   const fix=v.gaze*0.3; a.saccadeT-=dt;
   if(a.saccadeT<=0){ a.saccadeT=fix*(0.7+Math.random()*0.6); a.lookX=(Math.random()-.5)*0.007; a.lookY=(Math.random()-.5)*0.004-0.001; }
   s.pupils.forEach(p=>{ const k=Math.min(1,dt*30); p.position.x+=((p.userData.bx??(p.userData.bx=p.position.x))+a.lookX-p.position.x)*k; p.position.y+=((p.userData.by??(p.userData.by=p.position.y))+a.lookY-p.position.y)*k; });
+  { const gz=clamp01((v.gaze-4.5)/5); s.gazeBeam.material.opacity+=(gz*0.32-s.gazeBeam.material.opacity)*Math.min(1,dt*3); }
   const fixed=v.gaze>=6;
   a.shift-=dt; if(a.shift<=0){ a.shift=3+Math.random()*6; a.yawT=(Math.random()-.5)*(fixed?0.04:0.25); }
   a.yaw+=((a.yawT||0)-a.yaw)*Math.min(1,dt*2);
