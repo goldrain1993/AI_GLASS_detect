@@ -1,0 +1,582 @@
+{
+  "rules": {
+    "nepal-v27": {
+      "public": {
+        "classes": {
+          "$class": {
+            "teams": {
+              ".read": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) || (auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2')",
+              "$group": {
+                "members": {
+                  "student1": {
+                    ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr') && newData.exists() && newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid)) || (auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com' && data.exists() && !newData.exists())",
+                    ".validate": "newData.hasChildren(['uid','displayName','joinedAt'])",
+                    "uid": {
+                      ".validate": "newData.isString() && newData.val() === auth.uid"
+                    },
+                    "displayName": {
+                      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 18"
+                    },
+                    "joinedAt": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  },
+                  "student2": {
+                    ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr') && root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').exists() && root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() !== auth.uid && newData.exists() && newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid)) || (auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com' && data.exists() && !newData.exists())",
+                    ".validate": "newData.hasChildren(['uid','displayName','joinedAt'])",
+                    "uid": {
+                      ".validate": "newData.isString() && newData.val() === auth.uid"
+                    },
+                    "displayName": {
+                      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 18"
+                    },
+                    "joinedAt": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  },
+                  "$other": {
+                    ".validate": false
+                  },
+                  "student3": {
+                    ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr') && root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').exists() && root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() !== auth.uid && newData.exists() && newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid) && (($class === 'c1' && $group === 'g13') || ($class === 'c2' && $group === 'g2') || ($class === 'c3' && $group === 'g15') || ($class === 'c5' && $group === 'g2') || ($class === 'c7' && $group === 'g6') || ($class === 'c8' && $group === 'g2') || ($class === 'c9' && $group === 'g1') || ($class === 'c10' && $group === 'g4') || ($class === 'c11' && $group === 'g6')) && root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').exists() && root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').val() !== auth.uid) || (auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com' && data.exists() && !newData.exists())",
+                    ".validate": "newData.hasChildren(['uid','displayName','joinedAt'])",
+                    "uid": {
+                      ".validate": "newData.isString() && newData.val() === auth.uid"
+                    },
+                    "displayName": {
+                      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 18"
+                    },
+                    "joinedAt": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  }
+                },
+                "progress": {
+                  ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr') && (data.parent().child('members/student1/uid').val() === auth.uid || data.parent().child('members/student2/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student3/uid').val() === auth.uid)) || (auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com' && data.exists() && !newData.exists())",
+                  ".validate": "newData.hasChildren(['completed','updatedAt']) && (!data.hasChild('completed') || newData.child('completed').val() >= data.child('completed').val())",
+                  "completed": {
+                    ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4"
+                  },
+                  "updatedAt": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                },
+                "$other": {
+                  ".validate": false
+                },
+                "floodBest": {
+                  ".write": "auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr') && (root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student3/uid').val() === auth.uid) && newData.exists() && (!data.exists() || newData.child('score').val() > data.child('score').val()) && newData.child('updatedBy').val() === auth.uid",
+                  ".validate": "newData.hasChildren(['score','rank','updatedBy','updatedAt'])",
+                  "score": {
+                    ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+                  },
+                  "rank": {
+                    ".validate": "newData.isString() && (newData.val() === 'LEGEND' || newData.val() === 'S' || newData.val() === 'A' || newData.val() === 'B' || newData.val() === 'C' || newData.val() === 'F')"
+                  },
+                  "updatedBy": {
+                    ".validate": "newData.isString() && newData.val() === auth.uid"
+                  },
+                  "updatedAt": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                },
+                "progressV3": {
+                  ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr') && (data.parent().child('members/student1/uid').val() === auth.uid || data.parent().child('members/student2/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student3/uid').val() === auth.uid)) || (auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com' && data.exists() && !newData.exists())",
+                  ".validate": "newData.hasChildren(['completed','schemaVersion','updatedAt']) && newData.child('schemaVersion').val() === 3 && (!data.hasChild('completed') || newData.child('completed').val() >= data.child('completed').val())",
+                  "completed": {
+                    ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+                  },
+                  "updatedAt": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$other": {
+                    ".validate": false
+                  },
+                  "schemaVersion": {
+                    ".validate": "newData.isNumber() && newData.val() === 3"
+                  }
+                },
+                "mission5NoListBest": {
+                  ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr') && (root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student3/uid').val() === auth.uid) && newData.exists() && (!data.exists() || newData.child('score').val() > data.child('score').val()) && newData.child('updatedBy').val() === auth.uid) || (auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com' && data.exists() && !newData.exists())",
+                  ".validate": "newData.hasChildren(['score','rank','n','updatedBy','updatedAt'])",
+                  "score": {
+                    ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+                  },
+                  "rank": {
+                    ".validate": "newData.isString() && (newData.val() === 'LEGEND' || newData.val() === 'S' || newData.val() === 'A' || newData.val() === 'B' || newData.val() === 'C' || newData.val() === 'F')"
+                  },
+                  "updatedBy": {
+                    ".validate": "newData.isString() && newData.val() === auth.uid"
+                  },
+                  "updatedAt": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$other": {
+                    ".validate": false
+                  },
+                  "n": {
+                    ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4"
+                  }
+                },
+                "finalBest": {
+                  ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr') && (root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student3/uid').val() === auth.uid) && newData.exists() && (!data.exists() || newData.child('score').val() > data.child('score').val()) && newData.child('updatedBy').val() === auth.uid) || (auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com' && data.exists() && !newData.exists())",
+                  ".validate": "newData.hasChildren(['score','rank','n','updatedBy','updatedAt'])",
+                  "score": {
+                    ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+                  },
+                  "rank": {
+                    ".validate": "newData.isString() && (newData.val() === 'LEGEND' || newData.val() === 'S' || newData.val() === 'A' || newData.val() === 'B' || newData.val() === 'C' || newData.val() === 'F')"
+                  },
+                  "updatedBy": {
+                    ".validate": "newData.isString() && newData.val() === auth.uid"
+                  },
+                  "updatedAt": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$other": {
+                    ".validate": false
+                  },
+                  "n": {
+                    ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4"
+                  }
+                },
+                "mission5Best": {
+                  ".write": "auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com' && data.exists() && !newData.exists()"
+                }
+              }
+            },
+            "settings": {
+              "groupCount": {
+                ".read": true,
+                ".write": "auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com' && newData.exists()",
+                ".validate": "newData.isNumber() && newData.val() >= 16 && newData.val() <= 30 && ((!data.exists() && newData.val() === 16) || (data.isNumber() && newData.val() === data.val() + 1))"
+              }
+            }
+          }
+        },
+        "settings": {
+          "classCount": {
+            ".read": true,
+            ".write": "auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com' && newData.exists()",
+            ".validate": "newData.isNumber() && newData.val() >= 12 && newData.val() <= 20 && ((!data.exists() && newData.val() === 12) || (data.isNumber() && newData.val() === data.val() + 1))"
+          }
+        }
+      },
+      "private": {
+        "classes": {
+          "$class": {
+            "teams": {
+              "$group": {
+                ".read": "auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr') && (root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student3/uid').val() === auth.uid)",
+                "editorLock": {
+                  ".write": "auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr') && (root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student3/uid').val() === auth.uid) && ((!newData.exists() && data.child('uid').val() === auth.uid) || (newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid || data.child('updatedAt').val() < now - 120000)))",
+                  ".validate": "newData.hasChildren(['uid','updatedAt'])",
+                  "uid": {
+                    ".validate": "newData.isString() && newData.val() === auth.uid"
+                  },
+                  "updatedAt": {
+                    ".validate": "newData.isNumber() && newData.val() <= now + 10000 && newData.val() >= now - 10000"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                },
+                "code": {
+                  ".write": "auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr') && (root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student3/uid').val() === auth.uid) && root.child('nepal-v27/private/classes/'+$class+'/teams/'+$group+'/editorLock/uid').val() === auth.uid",
+                  ".validate": "newData.hasChildren(['payload','updatedAt','updatedBy']) && newData.child('updatedBy').val() === auth.uid",
+                  "payload": {
+                    ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1250000"
+                  },
+                  "updatedAt": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "updatedBy": {
+                    ".validate": "newData.isString() && newData.val() === auth.uid"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                },
+                "$other": {
+                  ".validate": false
+                },
+                "design": {
+                  ".write": "auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr') && (root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student3/uid').val() === auth.uid) && newData.exists()",
+                  ".validate": "newData.hasChildren(['version','payload','updatedBy','updatedAt']) && newData.child('version').val() === 1 && newData.child('updatedBy').val() === auth.uid",
+                  "version": {
+                    ".validate": "newData.isNumber() && newData.val() === 1"
+                  },
+                  "payload": {
+                    ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12000"
+                  },
+                  "updatedBy": {
+                    ".validate": "newData.isString() && newData.val() === auth.uid"
+                  },
+                  "updatedAt": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                },
+                "entrySensorDesign": {
+                  ".write": "auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr') && (root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').val() === auth.uid || root.child('nepal-v27/public/classes/'+$class+'/teams/'+$group+'/members/student3/uid').val() === auth.uid) && newData.exists()",
+                  ".validate": "newData.hasChildren(['version','payload','updatedBy','updatedAt']) && newData.child('version').val() === 1 && newData.child('updatedBy').val() === auth.uid",
+                  "version": {
+                    ".validate": "newData.isNumber() && newData.val() === 1"
+                  },
+                  "payload": {
+                    ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12000"
+                  },
+                  "updatedBy": {
+                    ".validate": "newData.isString() && newData.val() === auth.uid"
+                  },
+                  "updatedAt": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "teacherWork": {
+          "$uid": {
+            ".read": "auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com'",
+            ".write": "auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com'",
+            "code": {
+              ".validate": "newData.hasChildren(['payload','updatedAt','updatedBy']) && newData.child('payload').isString() && newData.child('payload').val().length > 0 && newData.child('payload').val().length <= 1250000 && newData.child('updatedBy').val() === auth.uid"
+            },
+            "design": {
+              ".validate": "newData.hasChildren(['version','payload','updatedAt','updatedBy']) && newData.child('version').val() === 1 && newData.child('payload').isString() && newData.child('payload').val().length > 0 && newData.child('payload').val().length <= 12000 && newData.child('updatedBy').val() === auth.uid"
+            },
+            "progressV3": {
+              ".validate": "newData.hasChildren(['completed','schemaVersion','updatedAt']) && newData.child('schemaVersion').val() === 3 && newData.child('completed').isNumber() && newData.child('completed').val() >= 0 && newData.child('completed').val() <= 7 && (!data.child('completed').exists() || newData.child('completed').val() >= data.child('completed').val())"
+            },
+            "floodBest": {
+              ".validate": "newData.hasChildren(['score','rank','updatedBy','updatedAt']) && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 100 && (newData.child('rank').val() === 'LEGEND' || newData.child('rank').val() === 'S' || newData.child('rank').val() === 'A' || newData.child('rank').val() === 'B' || newData.child('rank').val() === 'C' || newData.child('rank').val() === 'F') && newData.child('updatedBy').val() === auth.uid && (!data.child('score').exists() || newData.child('score').val() > data.child('score').val())"
+            },
+            "mission5NoListBest": {
+              ".validate": "newData.hasChildren(['score','rank','n','updatedBy','updatedAt']) && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 100 && (newData.child('rank').val() === 'LEGEND' || newData.child('rank').val() === 'S' || newData.child('rank').val() === 'A' || newData.child('rank').val() === 'B' || newData.child('rank').val() === 'C' || newData.child('rank').val() === 'F') && newData.child('n').isNumber() && newData.child('n').val() >= 1 && newData.child('n').val() <= 4 && newData.child('updatedBy').val() === auth.uid && (!data.child('score').exists() || newData.child('score').val() > data.child('score').val()) && (!data.child('score').exists() || newData.child('score').val() > data.child('score').val())"
+            },
+            "finalBest": {
+              ".validate": "newData.hasChildren(['score','rank','n','updatedBy','updatedAt']) && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 100 && (newData.child('rank').val() === 'LEGEND' || newData.child('rank').val() === 'S' || newData.child('rank').val() === 'A' || newData.child('rank').val() === 'B' || newData.child('rank').val() === 'C' || newData.child('rank').val() === 'F') && newData.child('n').isNumber() && newData.child('n').val() >= 1 && newData.child('n').val() <= 4 && newData.child('updatedBy').val() === auth.uid && (!data.child('score').exists() || newData.child('score').val() > data.child('score').val()) && (!data.child('score').exists() || newData.child('score').val() > data.child('score').val())"
+            },
+            "$other": {
+              ".validate": false
+            },
+            "entrySensorDesign": {
+              ".validate": "newData.hasChildren(['version','payload','updatedAt','updatedBy']) && newData.child('version').val() === 1 && newData.child('payload').isString() && newData.child('payload').val().length > 0 && newData.child('payload').val().length <= 12000 && newData.child('updatedBy').val() === auth.uid"
+            }
+          }
+        },
+        "assessments": {
+          "drafts": {
+            "$uid": {
+              ".read": "((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) && auth.uid === $uid)",
+              ".write": "(((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) && auth.uid === $uid) && newData.exists()) && (root.child('nepal-v27/private/assessments/config/enabledByClass/'+newData.child('classId').val()).val() === true)",
+              ".validate": "newData.hasChildren(['classId','fields','updatedAt']) && newData.child('classId').isString() && ((newData.child('classId').val() === 'c1' && auth.token.email.toLowerCase().beginsWith('26-101')) || (newData.child('classId').val() === 'c2' && auth.token.email.toLowerCase().beginsWith('26-102')) || (newData.child('classId').val() === 'c3' && auth.token.email.toLowerCase().beginsWith('26-103')) || (newData.child('classId').val() === 'c4' && auth.token.email.toLowerCase().beginsWith('26-104')) || (newData.child('classId').val() === 'c5' && auth.token.email.toLowerCase().beginsWith('26-105')) || (newData.child('classId').val() === 'c6' && auth.token.email.toLowerCase().beginsWith('26-106')) || (newData.child('classId').val() === 'c7' && auth.token.email.toLowerCase().beginsWith('26-107')) || (newData.child('classId').val() === 'c8' && auth.token.email.toLowerCase().beginsWith('26-108')) || (newData.child('classId').val() === 'c9' && auth.token.email.toLowerCase().beginsWith('26-109')) || (newData.child('classId').val() === 'c10' && auth.token.email.toLowerCase().beginsWith('26-110')) || (newData.child('classId').val() === 'c11' && auth.token.email.toLowerCase().beginsWith('26-111')) || (newData.child('classId').val() === 'c12' && auth.token.email.toLowerCase().beginsWith('26-112')) || (newData.child('classId').val() === 'c13' && auth.token.email.toLowerCase().beginsWith('26-113')) || (newData.child('classId').val() === 'c14' && auth.token.email.toLowerCase().beginsWith('26-114')) || (newData.child('classId').val() === 'c15' && auth.token.email.toLowerCase().beginsWith('26-115')) || (newData.child('classId').val() === 'c16' && auth.token.email.toLowerCase().beginsWith('26-116')) || (newData.child('classId').val() === 'c17' && auth.token.email.toLowerCase().beginsWith('26-117')) || (newData.child('classId').val() === 'c18' && auth.token.email.toLowerCase().beginsWith('26-118')) || (newData.child('classId').val() === 'c19' && auth.token.email.toLowerCase().beginsWith('26-119')) || (newData.child('classId').val() === 'c20' && auth.token.email.toLowerCase().beginsWith('26-120'))) && newData.child('updatedAt').isNumber()",
+              "fields": {
+                ".validate": "newData.hasChildren(['purpose','io','scenes','algorithm','functions','test1','test2','changes','contribution','aiUse'])",
+                "purpose": {
+                  ".validate": "newData.isString() && newData.val().length <= 1600"
+                },
+                "io": {
+                  ".validate": "newData.isString() && newData.val().length <= 1700"
+                },
+                "scenes": {
+                  ".validate": "newData.isString() && newData.val().length <= 1700"
+                },
+                "algorithm": {
+                  ".validate": "newData.isString() && newData.val().length <= 2300"
+                },
+                "functions": {
+                  ".validate": "newData.isString() && newData.val().length <= 2400"
+                },
+                "test1": {
+                  ".validate": "newData.isString() && newData.val().length <= 1500"
+                },
+                "test2": {
+                  ".validate": "newData.isString() && newData.val().length <= 1500"
+                },
+                "changes": {
+                  ".validate": "newData.isString() && newData.val().length <= 1800"
+                },
+                "contribution": {
+                  ".validate": "newData.isString() && newData.val().length <= 1300"
+                },
+                "aiUse": {
+                  ".validate": "newData.isString() && newData.val().length <= 1300"
+                }
+              }
+            }
+          },
+          "submissions": {
+            "$uid": {
+              ".read": "(((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) && auth.uid === $uid)) || (auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com')",
+              ".write": "((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr') && auth.uid === $uid) && !data.exists() && newData.exists()) && (root.child('nepal-v27/private/assessments/config/enabledByClass/'+newData.child('classId').val()).val() === true)",
+              ".validate": "newData.hasChildren(['classId','displayName','fields','submittedAt','version']) && newData.child('classId').isString() && ((newData.child('classId').val() === 'c1' && auth.token.email.toLowerCase().beginsWith('26-101')) || (newData.child('classId').val() === 'c2' && auth.token.email.toLowerCase().beginsWith('26-102')) || (newData.child('classId').val() === 'c3' && auth.token.email.toLowerCase().beginsWith('26-103')) || (newData.child('classId').val() === 'c4' && auth.token.email.toLowerCase().beginsWith('26-104')) || (newData.child('classId').val() === 'c5' && auth.token.email.toLowerCase().beginsWith('26-105')) || (newData.child('classId').val() === 'c6' && auth.token.email.toLowerCase().beginsWith('26-106')) || (newData.child('classId').val() === 'c7' && auth.token.email.toLowerCase().beginsWith('26-107')) || (newData.child('classId').val() === 'c8' && auth.token.email.toLowerCase().beginsWith('26-108')) || (newData.child('classId').val() === 'c9' && auth.token.email.toLowerCase().beginsWith('26-109')) || (newData.child('classId').val() === 'c10' && auth.token.email.toLowerCase().beginsWith('26-110')) || (newData.child('classId').val() === 'c11' && auth.token.email.toLowerCase().beginsWith('26-111')) || (newData.child('classId').val() === 'c12' && auth.token.email.toLowerCase().beginsWith('26-112')) || (newData.child('classId').val() === 'c13' && auth.token.email.toLowerCase().beginsWith('26-113')) || (newData.child('classId').val() === 'c14' && auth.token.email.toLowerCase().beginsWith('26-114')) || (newData.child('classId').val() === 'c15' && auth.token.email.toLowerCase().beginsWith('26-115')) || (newData.child('classId').val() === 'c16' && auth.token.email.toLowerCase().beginsWith('26-116')) || (newData.child('classId').val() === 'c17' && auth.token.email.toLowerCase().beginsWith('26-117')) || (newData.child('classId').val() === 'c18' && auth.token.email.toLowerCase().beginsWith('26-118')) || (newData.child('classId').val() === 'c19' && auth.token.email.toLowerCase().beginsWith('26-119')) || (newData.child('classId').val() === 'c20' && auth.token.email.toLowerCase().beginsWith('26-120'))) && newData.child('displayName').isString() && newData.child('displayName').val().length >= 1 && newData.child('displayName').val().length <= 18 && newData.child('submittedAt').isNumber() && newData.child('version').val() === 2",
+              "fields": {
+                ".validate": "newData.hasChildren(['purpose','io','scenes','algorithm','functions','test1','test2','changes','contribution','aiUse'])",
+                "purpose": {
+                  ".validate": "newData.isString() && newData.val().length <= 1600"
+                },
+                "io": {
+                  ".validate": "newData.isString() && newData.val().length <= 1700"
+                },
+                "scenes": {
+                  ".validate": "newData.isString() && newData.val().length <= 1700"
+                },
+                "algorithm": {
+                  ".validate": "newData.isString() && newData.val().length <= 2300"
+                },
+                "functions": {
+                  ".validate": "newData.isString() && newData.val().length <= 2400"
+                },
+                "test1": {
+                  ".validate": "newData.isString() && newData.val().length <= 1500"
+                },
+                "test2": {
+                  ".validate": "newData.isString() && newData.val().length <= 1500"
+                },
+                "changes": {
+                  ".validate": "newData.isString() && newData.val().length <= 1800"
+                },
+                "contribution": {
+                  ".validate": "newData.isString() && newData.val().length <= 1300"
+                },
+                "aiUse": {
+                  ".validate": "newData.isString() && newData.val().length <= 1300"
+                }
+              }
+            }
+          },
+          "index": {
+            ".read": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com')",
+            "$uid": {
+              ".read": "((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) && auth.uid === $uid)",
+              ".write": "(((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) && auth.uid === $uid) && !data.exists() && newData.exists()) && (root.child('nepal-v27/private/assessments/config/enabledByClass/'+newData.child('classId').val()).val() === true)",
+              ".validate": "newData.hasChildren(['classId','displayName','submittedAt','version']) && newData.child('classId').isString() && ((newData.child('classId').val() === 'c1' && auth.token.email.toLowerCase().beginsWith('26-101')) || (newData.child('classId').val() === 'c2' && auth.token.email.toLowerCase().beginsWith('26-102')) || (newData.child('classId').val() === 'c3' && auth.token.email.toLowerCase().beginsWith('26-103')) || (newData.child('classId').val() === 'c4' && auth.token.email.toLowerCase().beginsWith('26-104')) || (newData.child('classId').val() === 'c5' && auth.token.email.toLowerCase().beginsWith('26-105')) || (newData.child('classId').val() === 'c6' && auth.token.email.toLowerCase().beginsWith('26-106')) || (newData.child('classId').val() === 'c7' && auth.token.email.toLowerCase().beginsWith('26-107')) || (newData.child('classId').val() === 'c8' && auth.token.email.toLowerCase().beginsWith('26-108')) || (newData.child('classId').val() === 'c9' && auth.token.email.toLowerCase().beginsWith('26-109')) || (newData.child('classId').val() === 'c10' && auth.token.email.toLowerCase().beginsWith('26-110')) || (newData.child('classId').val() === 'c11' && auth.token.email.toLowerCase().beginsWith('26-111')) || (newData.child('classId').val() === 'c12' && auth.token.email.toLowerCase().beginsWith('26-112')) || (newData.child('classId').val() === 'c13' && auth.token.email.toLowerCase().beginsWith('26-113')) || (newData.child('classId').val() === 'c14' && auth.token.email.toLowerCase().beginsWith('26-114')) || (newData.child('classId').val() === 'c15' && auth.token.email.toLowerCase().beginsWith('26-115')) || (newData.child('classId').val() === 'c16' && auth.token.email.toLowerCase().beginsWith('26-116')) || (newData.child('classId').val() === 'c17' && auth.token.email.toLowerCase().beginsWith('26-117')) || (newData.child('classId').val() === 'c18' && auth.token.email.toLowerCase().beginsWith('26-118')) || (newData.child('classId').val() === 'c19' && auth.token.email.toLowerCase().beginsWith('26-119')) || (newData.child('classId').val() === 'c20' && auth.token.email.toLowerCase().beginsWith('26-120'))) && newData.child('displayName').isString() && newData.child('displayName').val().length >= 1 && newData.child('displayName').val().length <= 18 && newData.child('submittedAt').isNumber() && newData.child('version').val() === 2"
+            }
+          },
+          "reviews": {
+            ".read": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com')",
+            "$uid": {
+              ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com')",
+              ".validate": "newData.hasChildren(['design','implementation','report','note','reviewedAt','reviewedBy']) && (newData.child('design').val() === 30 || newData.child('design').val() === 25 || newData.child('design').val() === 20 || newData.child('design').val() === 15) && (newData.child('implementation').val() === 30 || newData.child('implementation').val() === 25 || newData.child('implementation').val() === 20 || newData.child('implementation').val() === 15) && (newData.child('report').val() === 40 || newData.child('report').val() === 30 || newData.child('report').val() === 20 || newData.child('report').val() === 10) && newData.child('note').isString() && newData.child('note').val().length <= 2400 && newData.child('reviewedBy').val() === auth.uid && newData.child('reviewedAt').isNumber()"
+            }
+          },
+          "aiReviews": {
+            ".read": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com')",
+            "$uid": {
+              ".write": false
+            }
+          },
+          "config": {
+            "enabled": {
+              ".read": true,
+              ".write": "auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com'",
+              ".validate": "newData.isBoolean()"
+            },
+            "enabledByClass": {
+              ".read": true,
+              "$class": {
+                ".write": "auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === 'GIoPe92By9esQ6H0KcJjvYoPiyN2' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com'",
+                ".validate": "$class.matches(/^c([1-9]|1[0-9]|20)$/) && newData.isBoolean()"
+              }
+            }
+          }
+        }
+      }
+    },
+    ".read": false,
+    ".write": false,
+    "aiglass-v1": {
+      "public": {
+        ".read": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) || (auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com')",
+        "settings": {
+          "classCount": {
+            ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com')",
+            ".validate": "newData.isNumber() && newData.val() >= 11 && newData.val() <= 20"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "classes": {
+          "$class": {
+            ".validate": "$class.matches(/^c([1-9]|1[0-9]|20)$/)",
+            "settings": {
+              "groupCount": {
+                ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com')",
+                ".validate": "newData.isNumber() && newData.val() >= 15 && newData.val() <= 30"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "teams": {
+              "$group": {
+                ".validate": "$group.matches(/^g([1-9]|[12][0-9]|30)$/)",
+                "members": {
+                  "student1": {
+                    ".write": "((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) && newData.exists() && newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid)) || ((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com') && data.exists() && !newData.exists())",
+                    ".validate": "newData.hasChildren(['uid','displayName','joinedAt'])",
+                    "uid": {
+                      ".validate": "newData.isString() && newData.val() === auth.uid"
+                    },
+                    "displayName": {
+                      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 18"
+                    },
+                    "joinedAt": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  },
+                  "student2": {
+                    ".write": "((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) && root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').exists() && root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() !== auth.uid && newData.exists() && newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid)) || ((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com') && data.exists() && !newData.exists())",
+                    ".validate": "newData.hasChildren(['uid','displayName','joinedAt'])",
+                    "uid": {
+                      ".validate": "newData.isString() && newData.val() === auth.uid"
+                    },
+                    "displayName": {
+                      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 18"
+                    },
+                    "joinedAt": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  },
+                  "student3": {
+                    ".write": "((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) && root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').exists() && root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').val() !== auth.uid && root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').exists() && root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() !== auth.uid && newData.exists() && newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid)) || ((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com') && data.exists() && !newData.exists())",
+                    ".validate": "newData.hasChildren(['uid','displayName','joinedAt'])",
+                    "uid": {
+                      ".validate": "newData.isString() && newData.val() === auth.uid"
+                    },
+                    "displayName": {
+                      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 18"
+                    },
+                    "joinedAt": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                },
+                "eval": {
+                  ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com') || ((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) && (root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student1/uid').val() === auth.uid || root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student2/uid').val() === auth.uid || root.child('aiglass-v1/public/classes/'+$class+'/teams/'+$group+'/members/student3/uid').val() === auth.uid) && newData.exists())",
+                  ".validate": "newData.hasChildren(['count','lastAt','history']) && newData.child('count').isNumber() && newData.child('count').val() <= 10 && ((auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com') || (((!data.child('count').exists() && newData.child('count').val() === 1) || (data.child('count').exists() && newData.child('count').val() === data.child('count').val() + 1)) && newData.child('lastAt').val() === now && (!data.child('lastAt').exists() || now >= data.child('lastAt').val() + 180000)))",
+                  "count": {
+                    ".validate": "newData.isNumber() && newData.val() >= 1"
+                  },
+                  "lastAt": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "history": {
+                    "$n": {
+                      ".validate": "$n.matches(/^([1-9]|10)$/) && newData.hasChildren(['score','rank','at','by','rule']) && (data.exists() || (newData.child('at').val() === now && newData.child('by').val() === auth.uid))",
+                      "score": {
+                        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+                      },
+                      "rank": {
+                        ".validate": "newData.isString() && (newData.val() === 'LEGEND' || newData.val() === 'S' || newData.val() === 'A' || newData.val() === 'B' || newData.val() === 'C' || newData.val() === 'D')"
+                      },
+                      "at": {
+                        ".validate": "newData.isNumber()"
+                      },
+                      "by": {
+                        ".validate": "newData.isString()"
+                      },
+                      "rule": {
+                        ".validate": "newData.isString() && newData.val().length <= 1500"
+                      },
+                      "caught": {
+                        ".validate": "newData.isNumber()"
+                      },
+                      "missed": {
+                        ".validate": "newData.isNumber()"
+                      },
+                      "falseFlag": {
+                        ".validate": "newData.isNumber()"
+                      },
+                      "$other": {
+                        ".validate": false
+                      }
+                    }
+                  },
+                  "best": {
+                    ".validate": "newData.hasChildren(['score','rank','at','by','rule']) && (data.exists() && data.child('at').val() === newData.child('at').val() || newData.child('at').val() === now)",
+                    "score": {
+                      ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+                    },
+                    "rank": {
+                      ".validate": "newData.isString() && (newData.val() === 'LEGEND' || newData.val() === 'S' || newData.val() === 'A' || newData.val() === 'B' || newData.val() === 'C' || newData.val() === 'D')"
+                    },
+                    "at": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "by": {
+                      ".validate": "newData.isString()"
+                    },
+                    "rule": {
+                      ".validate": "newData.isString() && newData.val().length <= 1500"
+                    },
+                    "caught": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "missed": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "falseFlag": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

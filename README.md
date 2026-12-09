@@ -4,8 +4,8 @@ AI안경 시험 부정행위를 소재로 한 중학교 정보 수업용 웹앱�
 
 - `index.html` : 웹앱 전체(한 파일)
 - `aiglass_classroom.js` : 학교 Google 로그인(반·조·이름), 조별 형성평가 서버 기록, 현황판, 교사 관리
-- `aiglass_firebase_config.js` : Firebase 웹 앱 설정(값이 비어 있으면 게스트 모드로만 동작)
-- `firebase.rules.json` : Realtime Database 보안 규칙(Firebase 콘솔에 붙여 넣어 게시)
+- `aiglass_firebase_config.js` : Firebase 웹 앱 설정 — 네팔 홍수 연구소와 같은 프로젝트(nepal-entry-classroom)를 함께 사용
+- `firebase.rules.combined.json` : 네팔 규칙(`nepal-v27`, 변경 없음) + AI안경 규칙(`aiglass-v1`)을 합친 Realtime Database 보안 규칙. 한 데이터베이스에는 규칙 파일이 하나뿐이므로 반드시 이 합친 파일을 게시해야 네팔이 그대로 동작합니다.
 - `vendor/three/` : 3D 라이브러리 three.js r160 (MIT, 학교망에서 외부 CDN이 막혀도 동작하도록 저장소에 포함)
 
 GitHub Pages(https)에서 열어야 3D가 동작합니다. 파일을 더블클릭해 열면 브라우저 보안 정책 때문에 3D 라이브러리를 불러오지 못합니다.
