@@ -43,17 +43,18 @@ async function init(){
     for(const n of ['firebase-app-compat','firebase-auth-compat','firebase-database-compat'])await src(`https://www.gstatic.com/firebasejs/10.14.1/${n}.js`);
     fb=global.firebase;fb.initializeApp({apiKey:cfg.apiKey,authDomain:cfg.authDomain,databaseURL:cfg.databaseURL,projectId:cfg.projectId,appId:cfg.appId});
     db=fb.database();auth=fb.auth();
-    await auth.setPersistence(fb.auth.Auth.Persistence.LOCAL);
+    // 로그인은 이 페이지를 연 동안에만 유지: 새로고침하거나 창을 닫았다 열면 학생·교사 모두 다시 로그인
+    await auth.setPersistence(fb.auth.Auth.Persistence.NONE);
     db.ref('.info/serverTimeOffset').on('value',s=>{serverOffset=Number(s.val())||0});
     await new Promise(r=>{const off=auth.onAuthStateChanged(u=>{user=u;off();r()},()=>r())});
+    if(user){ await auth.signOut(); user=null; }   // 예전 방식(자동 로그인)으로 남아 있던 로그인도 지움
     auth.onAuthStateChanged(u=>{user=u;if(!u&&mode!=='guest'){leaveLocal();}emit()});
-    await resume();
   }catch(e){initError=String(e.message||e);console.warn('[AIG] 학급 기능:',initError)}
   finally{emit()}
 }
 const ready=init();
 
-// 새로고침해도 같은 계정이면 마지막 조로 자동 복귀(조원 등록이 그대로 있을 때만)
+// (사용 안 함) 예전: 새로고침해도 같은 계정이면 마지막 조로 자동 복귀
 async function resume(){
   if(!user)return;
   if(isTeacher(user)){mode='teacher';return}
