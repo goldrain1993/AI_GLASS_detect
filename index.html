@@ -690,8 +690,11 @@ function replayLoop(){
 $('replayTabBtn').addEventListener('click',startReplay);
 
 // 놓친 학생은 '가장 의심스러웠던 순간'(위험 센서가 가장 많았던 순간)의 값을 보여 줌
+// AI는 3번째 측정부터 판단하므로(runRoom), 판단하지 않은 처음 구간은 후보에서 뺌
+// → 놓친 학생 카드에 '판단 조건을 만족한 것처럼 보이는 값'이 뜨지 않음
 function peakFrame(i){
-  let best=0,bs=-1; RUN.timeline.forEach((fr,t)=>{ const v=fr[i], f=AIG_DATA.dangerFlags(v,RUN.rule);
+  const warm=Math.min(AIG_DATA.WINDOW,3)-1;
+  let best=warm,bs=-1; RUN.timeline.forEach((fr,t)=>{ if(t<warm) return; const v=fr[i], f=AIG_DATA.dangerFlags(v,RUN.rule);
     const sc=f.reduce((a,c)=>a+c,0)*10+S.reduce((a,s)=>a+(v[s.key]-s.min)/(s.max-s.min),0); if(sc>bs){bs=sc;best=t;} });
   return best;
 }
