@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI안경 탐지 연구소 · AI CCTV 시스템 설계 (프로토타입 v17)</title>
+<title>AI안경 탐지 연구소 · AI CCTV 시스템 설계 (프로토타입 v18)</title>
 <style>
 :root{
   --bg:#0b1118; --panel:#111b26; --panel2:#16222f; --line:#24364a;
@@ -226,7 +226,7 @@ body:not(.prestart) .titlecard{display:none}
 <body class="prestart">
 <div class="app">
   <header>
-    <div class="brand">AI안경 탐지 연구소<small>AI-CCTV EXAM ROOM SYSTEM · PROTOTYPE v17</small></div>
+    <div class="brand">AI안경 탐지 연구소<small>AI-CCTV EXAM ROOM SYSTEM · PROTOTYPE v18</small></div>
     <span class="rec"><i></i>REC</span>
     <div class="spacer"></div>
     <span class="chip" id="whoChip" hidden></span>
@@ -446,7 +446,17 @@ const AIG_DATA = (() => {
   function gauss(r){ let u=0,v=0; while(!u)u=r(); while(!v)v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
   const uni=(r,[a,b])=>a+(b-a)*r();
 
-  function createRoom(seed, mix=ROOM_MIX){
+  /* 시험실마다 구성이 다름: AI안경 1~5명, 함정 유형(블루라이트·더위·습관·생각) 각 0~3명, 나머지는 일반 학생
+   * 같은 시험실 번호(seed)면 항상 같은 구성 → 형성평가는 모든 조가 같은 조건 */
+  function roomMix(seed){
+    const r=rng(seed*7919+101), pick=(a,b)=>a+Math.floor(r()*(b-a+1));
+    const ai=pick(1,5), active=Array.from({length:ai},()=>r()<0.67?1:0).reduce((x,y)=>x+y,0);
+    const m={ai_active:active, ai_standby:ai-active, bluelight:pick(0,3), hot:pick(0,3), habit:pick(0,3), thinker:pick(0,3)};
+    const rest=24-ai-m.bluelight-m.hot-m.habit-m.thinker; m.glasses=Math.round(rest*0.55); m.none=rest-m.glasses;
+    return m;
+  }
+  function createRoom(seed, mix){
+    mix=mix||roomMix(seed);
     const r=rng(seed), types=[];
     for(const [k,n] of Object.entries(mix)) for(let i=0;i<n;i++) types.push(k);
     for(let i=types.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [types[i],types[j]]=[types[j],types[i]]; }
@@ -519,7 +529,7 @@ const AIG_DATA = (() => {
     return {stats, byType, ...scoreOf(stats)};
   }
   const defaultRule=()=>({enabled:Object.fromEntries(SENSORS.map(s=>[s.key,true])), th:Object.fromEntries(SENSORS.map(s=>[s.key,s.th])), logic:'OR', n:2});
-  return {SENSORS,TYPES,ROOM_MIX,WINDOW,DURATION,CAMS,seatPos,rng,createRoom,measure,average,dangerFlags,requiredCount,shouldRequest,runRoom,evaluate,scoreOf,defaultRule};
+  return {SENSORS,TYPES,ROOM_MIX,roomMix,WINDOW,DURATION,CAMS,seatPos,rng,createRoom,measure,average,dangerFlags,requiredCount,shouldRequest,runRoom,evaluate,scoreOf,defaultRule};
 })();
 window.AIG_DATA = AIG_DATA;
 </script>
