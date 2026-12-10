@@ -1345,7 +1345,7 @@ applyAppearance(idleRoom);
 // 시뮬레이션이 끝나면 같은 기록(시드·타임라인)으로 3D 리플레이를 준비
 function prepareReplay(){
   const R=window.getRun(); if(!R) return;
-  sim={seed:R.seed,room:R.room,firstHit:R.firstHit,timeline:R.timeline,t:0,step:-1,queue:[],status:R.room.map(()=>'none'),done:false,pState:{target:null,path:[],checking:0}};
+  sim={seed:R.seed,rule:R.rule,room:R.room,firstHit:R.firstHit,timeline:R.timeline,t:0,step:-1,queue:[],status:R.room.map(()=>'none'),done:false,pState:{target:null,path:[],checking:0}};
   applyAppearance(sim.room); toExam(); selected=null; $('hud').hidden=true;
   proctor.position.set(-1.2,0,-HD+1.25); proctor.rotation.y=0; setView('back');
 }
@@ -1357,6 +1357,12 @@ window.addEventListener('aig-run-start',toBreak);
 window.addEventListener('aig-replay-end',toBreak);
 const curValues=i=>(sim&&sim.step>=0)?sim.timeline[sim.step][i]:idleVals[i];
 const curStudent=i=>sim?sim.room[i]:idleRoom[i];
+// 리플레이는 '그 시험에 적용한 설계'로 색칠(시험 후 슬라이더를 바꿔도 판정과 어긋나지 않게)
+const viewRule=()=>(sim&&sim.rule)||window.rule;
+// AI가 아직 판단하지 않는 시험 초반(측정 1~2회)인지
+const WARM=Math.min(D.WINDOW,3)-1;
+const judging=()=>!sim||sim.step>=WARM;
+const flagsOf=(v,rule)=>judging()?D.dangerFlags(v,rule):S.map(()=>0);
 function pathTo(i){ const {x,z}=seatXZ(i), ax=x+(x<0?0.78:-0.78), frontZ=-HD+1.25, p=proctor.position, pts=[];
   if(Math.abs(p.x-ax)>0.2){ pts.push(new THREE.Vector3(p.x,0,frontZ)); pts.push(new THREE.Vector3(ax,0,frontZ)); }
   pts.push(new THREE.Vector3(ax,0,z+0.4)); return pts; }
@@ -1454,7 +1460,7 @@ function animateStudent(s,dt,time){
 const vtmp=new THREE.Vector3();
 const STATUS_TXT={request:'확인 요청',caught:'🚫 퇴장 조치',false:'😥 억울한 의심',missed:'❌ 놓친 AI안경'};
 function updateLabels(){
-  const w=stage.clientWidth,h=stage.clientHeight, rule=window.rule;
+  const w=stage.clientWidth,h=stage.clientHeight, rule=viewRule();
   students.forEach((s,i)=>{
     const st=sim?sim.status[i]:'none', d=labels[i];
     if(MODE==='break'){ d.style.display='none'; return; }
@@ -1464,7 +1470,7 @@ function updateLabels(){
     let html=st!=='none'?`<span class="st ${st}">${STATUS_TXT[st]}</span>`:'';
     html+=`<span class="no">${String(i+1).padStart(2,'0')}</span>`;
     if(showBars && sim && sim.step>=0 && st!=='caught'){
-      const v=curValues(i), f=D.dangerFlags(v,rule);
+      const v=curValues(i), f=flagsOf(v,rule);
       html+='<div class="mini">'+S.map((sen,k)=>{ const pct=clamp01((v[sen.key]-sen.min)/(sen.max-sen.min))*100;
         const col=!rule.enabled[sen.key]?'#334155':f[k]?'#ff5c6c':'#9fb3c8'; return `<i><b style="width:${pct}%;background:${col}"></b></i>`; }).join('')+'</div>';
     }
@@ -1483,11 +1489,12 @@ renderer.domElement.addEventListener('pointerup',e=>{
   selected=hit?hit.object.userData.seat:null; $('hud').hidden=selected===null; if(selected!==null) renderHud();
 });
 function renderHud(){
-  const i=selected, v=curValues(i), rule=window.rule, f=D.dangerFlags(v,rule), st=curStudent(i);
+  const i=selected, v=curValues(i), rule=viewRule(), f=flagsOf(v,rule), st=curStudent(i);
   let h=`<h4>좌석 ${String(i+1).padStart(2,'0')} · AI 카메라 분석 (3초 평균)</h4>`;
   S.forEach((s,k)=>{ const pct=clamp01((v[s.key]-s.min)/(s.max-s.min))*100, tp=clamp01((rule.th[s.key]-s.min)/(s.max-s.min))*100;
     h+=`<div class="r"><div><span style="opacity:${rule.enabled[s.key]?1:.45}">${s.name}</span><span class="v" style="color:${f[k]?'#ff9aa6':'#cfe0f0'}">${(s.digits?(+v[s.key]).toFixed(s.digits):Math.round(v[s.key]))+s.unit}${f[k]?' ⚠':''}</span></div>
       <div class="bar"><b style="width:${pct}%;background:${f[k]?'#ff5c6c':'#9fb3c8'}"></b></div></div>`; });
+  if(sim&&sim.step>=0&&!judging()) h+=`<div class="note">측정값을 모으는 중 · AI는 3번째 측정부터 판단해요</div>`;
   if(sim&&sim.done) h+=`<div style="margin-top:6px;font-weight:900;color:${st.ai?'#ff9aa6':'#a7f3d0'}">정답: ${D.TYPES[st.type].label}</div>`;
   else if(!sim) h+=`<div class="note">시험 시작 전 미리보기입니다.</div>`;
   $('hud').innerHTML=h;
