@@ -413,6 +413,7 @@
         ".read": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.endsWith('@psinjung.ms.kr')) || (auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com')",
         "settings": {
           "classCount": {
+            ".read": true,
             ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com')",
             ".validate": "newData.isNumber() && newData.val() >= 11 && newData.val() <= 20"
           },
@@ -425,6 +426,7 @@
             ".validate": "$class.matches(/^c([1-9]|1[0-9]|20)$/)",
             "settings": {
               "groupCount": {
+                ".read": true,
                 ".write": "(auth !== null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email.toLowerCase() === 'goldrain1993@gmail.com')",
                 ".validate": "newData.isNumber() && newData.val() >= 15 && newData.val() <= 30"
               },
