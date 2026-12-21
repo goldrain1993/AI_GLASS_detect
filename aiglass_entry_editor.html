@@ -993,8 +993,26 @@ function validateSensorReporterPlacement(project=saveProject()){
     '조건문의 비교에는 분석값 블록 대신 「자료」에서 만든 「○○값」 변수 블록을 넣으세요.'
   ]};
 }
+/* 「시작하기 버튼을 클릭했을 때」 코드가 여러 오브젝트에(또는 한 오브젝트에 2벌) 있으면
+ * 두 프로그램이 같은 변수를 동시에 바꿔 검사가 실패합니다. 원인을 바로 알려 줍니다. */
+function duplicateStartScripts(project=saveProject()){
+ const parse=v=>{if(typeof v!=='string')return v;try{return JSON.parse(v)}catch(_){return null}};
+ const holders=[];let loopStacks=0;
+ const has=(node,pred)=>{node=parse(node);if(!node||typeof node!=='object')return false;if(Array.isArray(node))return node.some(n=>has(n,pred));if(pred(node))return true;return Object.values(node).some(n=>has(n,pred));};
+ for(const o of project?.objects||[]){
+   const script=parse(o?.script);if(!Array.isArray(script))continue;
+   const stacks=script.filter(st=>Array.isArray(st)&&st.length>1&&parse(st[0])?.type==='when_run_button_click');
+   if(stacks.length)holders.push(o.name||'이름 없는 오브젝트');
+   loopStacks+=stacks.filter(st=>has(st,n=>n.type==='repeat_inf'&&has(n.statements,m=>typeof m.type==='string'&&m.type.startsWith('aig_live_')))).length;
+ }
+ if(holders.length>1)return {ok:false,studentFeedback:`「시작하기 버튼을 클릭했을 때」 코드가 ${holders.map(n=>'「'+n+'」').join('·')} ${holders.length}개 오브젝트에 있어요. 두 코드가 동시에 실행되어 서로 값을 바꿔 버립니다. 한 오브젝트에만 남기고 나머지 오브젝트의 코드는 지워 주세요.`,details:['중복 시작 코드: '+holders.join(', ')]};
+ if(loopStacks>1)return {ok:false,studentFeedback:'한 오브젝트 안에 AI 카메라 분석값을 읽는 「시작하기 버튼을 클릭했을 때 → 계속 반복하기」 코드가 2개 이상 있어요. 하나로 합쳐 주세요.',details:['분석값 반복 코드 '+loopStacks+'개']};
+ return null;
+}
 async function check(mission){
  if(!window.__entryReady)throw Error('엔트리 편집기 준비가 아직 끝나지 않았습니다.');
+ const dup=duplicateStartScripts();
+ if(dup)return dup;
  // 미션 04는 분석값 블록을 자유롭게 써도 됩니다(실행 결과 검사가 기준).
  if(mission>=2 && mission<=7 && mission!==3){
    const misuse=validateSensorReporterPlacement();
@@ -1209,17 +1227,24 @@ function nepalWireObjectEvents(E){
  // The original EntryJS workspace also broadcasts other manager events;
  // we do not impersonate the official cloud catalog. They are outside this lesson.
 }
+/* 새 프로젝트는 오브젝트 1개(「AI 카메라」)로만 시작합니다.
+ * 오브젝트는 미션에 아무 역할이 없고 코드를 담는 곳일 뿐이라, 2개가 있으면 학생이
+ * 「시작하기 버튼을 클릭했을 때」 코드를 두 오브젝트에 똑같이 만들어 서로 충돌하기 쉽습니다.
+ * 기본 엔트리봇 오브젝트의 이름과 모양만 바꾸고, 새 오브젝트는 추가하지 않습니다. */
 function nepalRepairStarter(E){
- // EntryJS start-project's default EntryBot often points to unreachable /uploads.
- // Give the existing default object a self-contained picture when supported.
- if(Array.isArray(E.container?.objects_) && E.container.objects_.length>0 && typeof E.playground?.addPicture==='function'){
-   try{E.playground.addPicture(nepalObjectPicture('감독관',AIG_SPRITE_IMAGE.proctor),true,true)}
+ const objects=E.container?.objects_;
+ if(!Array.isArray(objects)||!objects.length){
+   try{nepalAddSprite('AI 카메라',AIG_SPRITE_IMAGE.camera)}catch(err){console.warn('[AIG] 기본 오브젝트 추가 실패:',err)}
+   return;
+ }
+ const obj=objects[0];
+ try{E.container.selectObject?.(obj.id,true)}catch(_){}
+ if(typeof E.playground?.addPicture==='function'){
+   try{E.playground.addPicture(nepalObjectPicture('AI 카메라',AIG_SPRITE_IMAGE.camera),true,true)}
    catch(err){console.warn('[AIG] 기본 오브젝트 모양 추가 생략:',err)}
  }
- // Add a real mission sprite through the public Entry.container.addObject API.
- // This remains visible even if the starter EntryBot has a broken asset filename.
- try{nepalAddSprite('AI 카메라',AIG_SPRITE_IMAGE.camera)}
- catch(err){console.warn('[AIG] 센서 관측기 추가 실패:',err)}
+ try{ if(typeof obj.setName==='function')obj.setName('AI 카메라'); else obj.name='AI 카메라'; E.playground?.reloadPlayground?.(); }
+ catch(err){console.warn('[AIG] 기본 오브젝트 이름 변경 생략:',err)}
 }
 function nepalInitPicker(){
  const grid=document.getElementById('nepalSpriteGrid');
