@@ -215,16 +215,34 @@ function entries(data,c){
   }
   return out;
 }
-const rankCmp=(a,b)=>((b.score??-1)-(a.score??-1))||(a.bestAt-b.bestAt)||(a.c-b.c)||(a.g-b.g);
+/* 순위 기준(네팔 홍수 현황판과 같은 방식, REAL FINAL 추가):
+ *  REAL FINAL 점수 → FINAL 점수 → SEMI FINAL 점수 → 엔트리 미션 진행 수 → 형성평가 점수
+ *  모두 같으면 마지막으로 비교한 기록을 먼저 세운 조가 앞(같은 시각이면 반·조 순) */
+const bestScore=b=>b&&Number.isFinite(Number(b.score))?Number(b.score):null;
+const bestTime=b=>Number(b?.at)||Infinity;
+function rankKey(e){
+  return [bestScore(e.dev?.realBest),bestScore(e.dev?.finalBest),bestScore(e.dev?.semiBest),e.devPassed||null,e.score];
+}
+function rankTimes(e){ return [bestTime(e.dev?.realBest),bestTime(e.dev?.finalBest),bestTime(e.dev?.semiBest),Number(e.dev?.progress?.updatedAt)||Infinity,e.bestAt]; }
+const isRanked=e=>rankKey(e).some(v=>v!==null);
+function rankCmp(a,b){
+  const ka=rankKey(a),kb=rankKey(b),ta=rankTimes(a),tb=rankTimes(b);
+  for(let i=0;i<ka.length;i++){
+    const x=ka[i]??-1,y=kb[i]??-1;
+    if(x!==y)return y-x;
+    if(ka[i]!==null&&ta[i]!==tb[i])return ta[i]-tb[i];
+  }
+  return (a.c-b.c)||(a.g-b.g);
+}
 const rankLabel=s=>s>=98?'LEGEND':s>=90?'S':s>=80?'A':s>=65?'B':s>=50?'C':'D';
 const devScoreHTML=b=>b&&Number.isFinite(Number(b.score))?`<b class="${b.rank==='LEGEND'?'cb-legend':''}">${esc(b.rank)}</b> ${Number(b.score)}점`:'<span class="muted">-</span>';
-function card(e,gold){
+function card(e,gold,place){
   const teacher=mode==='teacher';
   const names=memberKeys.slice(0,cap(e.c,e.g)).map((k,i)=>{const m=e.mem[k],label=m?.displayName||`${i+1}번 조원 미등록`;
     return teacher&&m?.uid?`<span class="cb-mem">${esc(label)} <button class="cb-del" data-c="${e.c}" data-g="${e.g}" data-s="${k}">등록 삭제</button></span>`:`<span class="cb-mem">${esc(label)}</span>`}).join(' · ');
   const lbl=e.score===null?'':rankLabel(e.score);
   return `<article class="cb-card ${e.mine?'mine':''}">
-    <div class="cb-head"><span>${e.g===gold?'<span class="cb-medal" title="반 1위">1</span>':''}${schoolGold&&schoolGold.c===e.c&&schoolGold.g===e.g?'<span title="전체 1위">🏆</span>':''}${e.g}조 ${e.mine?'(우리 조)':''}</span>
+    <div class="cb-head"><span>${e.g===gold?'<span class="cb-medal" title="반 1위">1</span>':place?`<span class="cb-place" title="반 순위">${place}위</span>`:''}${schoolGold&&schoolGold.c===e.c&&schoolGold.g===e.g?'<span title="전체 1위">🏆</span>':''}${e.g}조 ${e.mine?'(우리 조)':''}</span>
       <span class="cb-count" title="형성평가 도전 횟수">${e.count}회 도전</span></div>
     <div class="cb-names">${names}</div>
     <div class="cb-score">📈 형성평가 최고: ${e.score===null?'<span class="muted">미응시</span>':`<b class="${lbl==='LEGEND'?'cb-legend':''}">${lbl}</b> · ${e.score}점`}</div>
@@ -236,13 +254,14 @@ function card(e,gold){
 async function refreshSchoolGold(){
   try{ const n=await readClassCount(); const all=[];
     for(let c=1;c<=n;c++){ await readGroupCount(c); const v=(await db.ref(`${ROOT}/classes/c${c}/teams`).once('value')).val()||{}; all.push(...entries(v,c)); }
-    const w=all.filter(e=>e.score!==null).sort(rankCmp)[0]; schoolGold=w?{c:w.c,g:w.g}:null;
+    const w=all.filter(isRanked).sort(rankCmp)[0]; schoolGold=w?{c:w.c,g:w.g}:null;
   }catch(e){schoolGold=null}
 }
 function renderBoard(data,c){
-  const list=entries(data,c), ranked=list.filter(e=>e.score!==null).sort(rankCmp), gold=ranked[0]?.g??null;
-  $('cbGrid').innerHTML=list.map(e=>card(e,gold)).join('');
-  $('cbSummary').textContent=`${c}반 · 형성평가 응시 ${ranked.length}개 조 / ${list.filter(e=>e.hasTeam).length}개 조 등록`;
+  const list=entries(data,c), ranked=list.filter(isRanked).sort(rankCmp), gold=ranked[0]?.g??null;
+  const place=new Map(ranked.map((e,i)=>[e.g,i+1]));
+  $('cbGrid').innerHTML=list.map(e=>card(e,gold,place.get(e.g))).join('');
+  $('cbSummary').textContent=`${c}반 · 순위 ${ranked.length}개 조 / ${list.filter(e=>e.hasTeam).length}개 조 등록 · 순위 기준: 💀 REAL FINAL → FINAL → SEMI FINAL → 엔트리 미션 진행 → 형성평가`;
 }
 async function openBoard(){
   if(!db||(mode!=='student'&&mode!=='teacher'))return;
