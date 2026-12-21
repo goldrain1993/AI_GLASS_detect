@@ -1474,7 +1474,8 @@ window.addEventListener('message',async e=>{
  if(message.type==='AIG_EXPORT_PROJECT'){
   try{
    if(!window.__entryReady || nepalChecking)throw Error('검사 중이거나 엔트리 준비 전입니다.');
-   if(nepalIsRunning())throw Error('RUNNING');
+   // 자동 저장은 실행 중인 프로그램을 멈추지 않도록 건너뜀. 나가기·미션 이동·로그아웃 등은 정지 후 저장.
+   if(nepalIsRunning()){ if(message.reason==='auto')throw Error('RUNNING'); await stopCode(); }
    const project=await Promise.resolve(window.Entry.exportProject());
    if(!project || !Array.isArray(project.objects))throw Error('유효한 엔트리 프로젝트가 아닙니다.');
    const safe=JSON.parse(JSON.stringify(project));

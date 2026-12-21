@@ -16,7 +16,7 @@ const KEYS=['reflect','temp','touch','gaze'];
 const SN={reflect:{label:'반사광',icon:'✨',unit:'',d:0},temp:{label:'온도',icon:'♨',unit:'°C',d:1},touch:{label:'터치',icon:'✋',unit:'회/분',d:1},gaze:{label:'시선',icon:'👀',unit:'초',d:1}};
 const DEV_SEEDS=Array.from({length:100},(_,i)=>2001+i);   // 형성평가(1001~1100)와 다른 시험실 100개
 const REAL_SEEDS=Array.from({length:100},(_,i)=>3001+i);  // REAL FINAL: 2세대 AI안경이 섞인 시험실 100개
-const EDITOR_URL='./aiglass_entry_editor.html?v=5';
+const EDITOR_URL='./aiglass_entry_editor.html?v=6';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- 스타일 ---------- */
@@ -415,11 +415,11 @@ async function runDevEvaluation(res,kind){
 
 /* ---------- 엔트리 메시지 ---------- */
 let rpcId=0;const rpcWait=new Map();
-function rpc(action,project){
+function rpc(action,project,reason){
   return new Promise((resolve,reject)=>{
     const token=++rpcId,timeout=setTimeout(()=>{rpcWait.delete(token);reject(Error('엔트리 응답 시간 초과'))},20000);
     rpcWait.set(token,{resolve,reject,timeout});
-    post(action==='export'?{type:'AIG_EXPORT_PROJECT',token}:{type:'AIG_IMPORT_PROJECT',token,project});
+    post(action==='export'?{type:'AIG_EXPORT_PROJECT',token,reason}:{type:'AIG_IMPORT_PROJECT',token,project});
   });
 }
 function settle(token,ok,val){const p=rpcWait.get(token);if(!p)return;rpcWait.delete(token);clearTimeout(p.timeout);ok?p.resolve(val):p.reject(Error(val||'엔트리 처리 실패'));}
@@ -553,7 +553,7 @@ async function saveNow(reason='auto'){
   if(checking&&reason==='auto')return false;
   saveBusy=true;
   try{
-    const project=await rpc('export');
+    const project=await rpc('export',null,reason);
     if(!project||!Array.isArray(project.objects))throw Error('엔트리 프로젝트 구조 오류');
     const json=JSON.stringify(project),bytes=scriptBytes(project);
     if(json===lastSavedJson)return true;
