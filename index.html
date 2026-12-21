@@ -228,7 +228,7 @@ body:not(.prestart) .titlecard{display:none}
 .toast.show{opacity:1}
 @media (max-width:1050px){main{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}}
 </style>
-<script src="./aiglass_classroom.js?v=5"></script>
+<script src="./aiglass_classroom.js?v=6"></script>
 <script type="importmap">
 {"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}
 </script>
@@ -432,6 +432,8 @@ const AIG_DATA = (() => {
     thinker:   {label:'골똘히 생각하는 학생',   ai:false, glasses:true,  reflect:[10,40], temp:[31,34],   touch:[0,2],     gaze:[6,11], counter:'gaze'},
     ai_active: {label:'AI안경 (계속 사용)',     ai:true,  glasses:true,  reflect:[65,92], temp:[37,41],   touch:[4,9],     gaze:[7,13]},
     ai_standby:{label:'AI안경 (가끔 사용)',     ai:true,  glasses:true,  reflect:[52,75], temp:[34,36],   touch:[2.5,4.5], gaze:[4,7]},
+    // 엔트리 개발자 모드 REAL FINAL 전용(일반 시뮬레이션·형성평가에는 나오지 않음): 반사 방지 코팅 + 냉각 패드
+    ai_gen2:   {label:'AI안경 2세대 (반사 방지·냉각)', ai:true, glasses:true, reflect:[30,52], temp:[34.5,36.5], touch:[3.5,6.5], gaze:[7,11]},
   };
   const ROOM_MIX = {ai_active:2, ai_standby:1, bluelight:2, hot:2, habit:2, thinker:2, glasses:7, none:6}; // 24명
   const WINDOW = 6;      // AI는 최근 3초(0.5초×6회) 평균으로 판단
@@ -465,6 +467,14 @@ const AIG_DATA = (() => {
     const ai=pick(1,5), active=Array.from({length:ai},()=>r()<0.67?1:0).reduce((x,y)=>x+y,0);
     const m={ai_active:active, ai_standby:ai-active, bluelight:pick(0,3), hot:pick(0,3), habit:pick(0,3), thinker:pick(0,3)};
     const rest=24-ai-m.bluelight-m.hot-m.habit-m.thinker; m.glasses=Math.round(rest*0.55); m.none=rest-m.glasses;
+    return m;
+  }
+  // REAL FINAL 시험실: AI안경 2~5명 중 60%가 2세대, 함정 유형 각 0~3명
+  function realRoomMix(seed){
+    const r=rng(seed*4111+29), pick=(a,b)=>a+Math.floor(r()*(b-a+1));
+    const ai=pick(2,5), g2=Math.max(1,Math.round(ai*0.6)), rest=ai-g2, act=Array.from({length:rest},()=>r()<0.5?1:0).reduce((x,y)=>x+y,0);
+    const m={ai_gen2:g2, ai_active:act, ai_standby:rest-act, bluelight:pick(0,3), hot:pick(0,3), habit:pick(0,3), thinker:pick(0,3)};
+    const left=24-ai-m.bluelight-m.hot-m.habit-m.thinker; m.glasses=Math.round(left*0.55); m.none=left-m.glasses;
     return m;
   }
   function createRoom(seed, mix){
@@ -502,8 +512,8 @@ const AIG_DATA = (() => {
   // 시험실 1개를 끝까지 분석: 학생마다 확인 요청 여부와 처음 요청된 시점을 돌려줌
   function runRoom(seed, rule){ return runRoomWith(seed, avg=>shouldRequest(avg,rule)); }
   // decide(avg): 3초 평균 분석값으로 확인 요청 여부를 정하는 함수(엔트리 개발자모드가 학생 코드의 판단을 넣음)
-  function runRoomWith(seed, decide){
-    const room=createRoom(seed), r=rng(seed*13+7);
+  function runRoomWith(seed, decide, mixOf){
+    const room=createRoom(seed, mixOf?mixOf(seed):undefined), r=rng(seed*13+7);
     const hist=room.map(()=>[]), firstHit=room.map(()=>null);
     const timeline=[];
     for(let t=0;t<DURATION;t++){
@@ -531,10 +541,10 @@ const AIG_DATA = (() => {
     return {missRate,falseRate,fairness,rights,score,rank};
   }
   function evaluate(rule, seeds){ return evaluateWith(avg=>shouldRequest(avg,rule), seeds); }
-  function evaluateWith(decide, seeds){
+  function evaluateWith(decide, seeds, mixOf){
     const byType={}; const stats={ai:0,missed:0,caught:0,honest:0,falseFlag:0};
     seeds.forEach(seed=>{
-      const {room,firstHit}=runRoomWith(seed,decide);
+      const {room,firstHit}=runRoomWith(seed,decide,mixOf);
       room.forEach((s,i)=>{
         const hit=firstHit[i]!==null;
         byType[s.type]=byType[s.type]||{n:0,hit:0}; byType[s.type].n++; if(hit) byType[s.type].hit++;
@@ -544,7 +554,7 @@ const AIG_DATA = (() => {
     return {stats, byType, ...scoreOf(stats)};
   }
   const defaultRule=()=>({enabled:Object.fromEntries(SENSORS.map(s=>[s.key,true])), th:Object.fromEntries(SENSORS.map(s=>[s.key,s.th])), logic:'OR', n:2});
-  return {SENSORS,TYPES,ROOM_MIX,roomMix,WINDOW,DURATION,CAMS,seatPos,rng,createRoom,measure,average,dangerFlags,requiredCount,shouldRequest,runRoom,runRoomWith,evaluate,evaluateWith,scoreOf,defaultRule};
+  return {SENSORS,TYPES,ROOM_MIX,roomMix,WINDOW,DURATION,CAMS,seatPos,rng,createRoom,measure,average,dangerFlags,requiredCount,shouldRequest,runRoom,runRoomWith,evaluate,evaluateWith,realRoomMix,scoreOf,defaultRule};
 })();
 window.AIG_DATA = AIG_DATA;
 </script>
@@ -1526,6 +1536,6 @@ frame();
 window.__aig3d={scene,camera,controls,students,get sim(){return sim;},setView};
 
 </script>
-<script src="./aiglass_entry_mode.js?v=5" defer></script>
+<script src="./aiglass_entry_mode.js?v=6" defer></script>
 </body>
 </html>

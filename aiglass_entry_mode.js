@@ -15,7 +15,8 @@ if(!D){console.warn('[AIG DEV] AIG_DATA가 없습니다.');return;}
 const KEYS=['reflect','temp','touch','gaze'];
 const SN={reflect:{label:'반사광',icon:'✨',unit:'',d:0},temp:{label:'온도',icon:'♨',unit:'°C',d:1},touch:{label:'터치',icon:'✋',unit:'회/분',d:1},gaze:{label:'시선',icon:'👀',unit:'초',d:1}};
 const DEV_SEEDS=Array.from({length:100},(_,i)=>2001+i);   // 형성평가(1001~1100)와 다른 시험실 100개
-const EDITOR_URL='./aiglass_entry_editor.html?v=3';
+const REAL_SEEDS=Array.from({length:100},(_,i)=>3001+i);  // REAL FINAL: 2세대 AI안경이 섞인 시험실 100개
+const EDITOR_URL='./aiglass_entry_editor.html?v=4';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- 스타일 ---------- */
@@ -45,6 +46,12 @@ body.aig-dev-open .app{display:none!important}
 .ad-missions{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
 .ad-missions button{grid-column:span 3;padding:9px 2px;border:1px solid #33506b;border-radius:8px;background:#132233;color:#e6f1fb;font-weight:900;font-size:12px}
 .ad-missions button.semi{grid-column:span 4;background:linear-gradient(135deg,#3c4a55,#5f707c);border-color:#c4d1db}
+.ad-missions button.real{grid-column:span 12;padding:11px 4px;font-size:13px;letter-spacing:.08em;background:linear-gradient(135deg,#2a0b16,#5b1230 55%,#1c0a2e);border:2px solid #ff4d7d;color:#ffd6e2;box-shadow:0 0 14px #ff4d7d55;animation:adReal 2.4s ease-in-out infinite}
+.ad-missions button.real.current{background:linear-gradient(135deg,#ff4d7d,#b31d5a);color:#fff;border-color:#ffd6e2}
+.ad-missions button.real.passed:not(.current){border-color:#ffd76a;color:#ffe9a8}
+.ad-missions button[hidden]{display:none}
+@keyframes adReal{50%{box-shadow:0 0 22px #ff4d7daa}}
+.ad-real-hint{font-size:12px;line-height:1.6;background:#2a0b16;border:1px solid #ff4d7d;color:#ffd6e2;border-radius:9px;padding:8px 10px}
 .ad-missions button.fin{grid-column:span 5;background:linear-gradient(135deg,#5a3a14,#87591c);border-color:#f1c678;color:#ffedbd}
 .ad-missions button.passed{border-color:#6ee7a0;background:#123222;color:#c8ffd9}
 .ad-missions button.current{background:#4fd1c5;color:#062420;border-color:#bff7ee}
@@ -145,11 +152,15 @@ const missions=[
  {title:'FINAL 미션',fault:'지금까지 만든 AI CCTV 판단 프로그램을 최종 검증하세요!',
   description:'의심 기준·리스트·반복문·확인 요청 조건을 모두 결합해 최종 AI CCTV 시스템을 완성하세요.',
   task:'4개 의심 신호를 「의심목록」 리스트에 저장하고 반복문으로 「의심개수」를 세어 N개 이상이면 빨간 「감독관에게 확인 요청」 블록이 실행되게 하세요. 전체 코드를 검사한 뒤 시험실 100개 평가에 도전하세요.',
-  example:'의심 기준 + 리스트·반복문 + 의심개수 ≥ N → FINAL 100개 시험실 평가'}
+  example:'의심 기준 + 리스트·반복문 + 의심개수 ≥ N → FINAL 100개 시험실 평가'},
+ {title:'REAL FINAL · AI안경 2세대',fault:'🚨 긴급! 반사 방지 코팅과 냉각 패드를 단 「AI안경 2세대」가 나타났습니다!',
+  description:'2세대는 렌즈가 덜 반짝이고(반사광이 일반 안경 수준) 안경테도 덜 뜨겁습니다. 하지만 화면을 조작하고 읽는 행동은 그대로예요. 의심 신호를 「몇 개인지」만 세면 함정 학생과 구별하기 어렵습니다. 믿을 만한 단서에는 더 큰 점수를 주는 「의심점수」를 만들어 보세요.',
+  task:'분석값마다 점수(가중치)를 정해 「의심점수」 = 반사광의심×점수 + 온도의심×점수 + 터치의심×점수 + 시선의심×점수 를 계산하고, 「의심점수」가 「기준점수」 이상이면 「감독관에게 확인 요청」이 실행되게 하세요. 2세대가 섞인 새 시험실 100개로 평가합니다.',
+  example:'반사광 1점 · 온도 1점 · 터치 2점 · 시선 2점, 기준점수 4 → 터치+시선이면 4점 → 확인 요청'}
 ];
-const SEMI=4,LIST=5,FINAL=6;
-const tag=i=>i===FINAL?'FINAL':i===SEMI?'SEMI FINAL':String(i+1).padStart(2,'0');
-const longName=i=>i===FINAL?'FINAL 미션':i===SEMI?'SEMI FINAL':'미션 '+String(i+1).padStart(2,'0');
+const SEMI=4,LIST=5,FINAL=6,REAL=7;
+const tag=i=>i===REAL?'💀 REAL FINAL':i===FINAL?'FINAL':i===SEMI?'SEMI FINAL':String(i+1).padStart(2,'0');
+const longName=i=>i===REAL?'REAL FINAL':i===FINAL?'FINAL 미션':i===SEMI?'SEMI FINAL':'미션 '+String(i+1).padStart(2,'0');
 
 /* ---------- 화면 ---------- */
 const devBtn=document.createElement('button');
@@ -175,7 +186,7 @@ layer.innerHTML=`
 <main class="ad-main">
  <aside class="ad-side">
   <div class="ad-kicker">SYSTEM REPAIR / DEVELOPER CONSOLE</div>
-  <div class="ad-flow"><b>① 반사광값 저장</b> → <b>② 반복</b> → <b>③ 의심 판단</b> → <b>④ 4가지로 확장</b> → <b>⑤ SEMI FINAL</b> → <b>⑥ 리스트</b> → <b>⑦ FINAL</b></div>
+  <div class="ad-flow"><b>① 반사광값 저장</b> → <b>② 반복</b> → <b>③ 의심 판단</b> → <b>④ 4가지로 확장</b> → <b>⑤ SEMI FINAL</b> → <b>⑥ 리스트</b> → <b>⑦ FINAL</b> → <b>???</b></div>
   <div class="ad-missions" id="ad-missions"></div>
   <section class="ad-task"><div class="ad-fault" id="ad-fault"></div><p id="ad-why"></p>
    <div class="ad-box"><b>🛠 미션</b><p id="ad-task"></p></div><div class="ad-ex">예시 · <span id="ad-example"></span></div></section>
@@ -238,6 +249,7 @@ function unlocked(i){
   if(isTeacher()||i===0)return true;
   if(i===LIST)return passed[3];          // 미션 04 → 미션 06 (SEMI FINAL 통과는 필수 아님)
   if(i===FINAL)return passed[LIST];
+  if(i===REAL)return passed[FINAL];
   return passed[i-1];
 }
 const mask=()=>passed.reduce((m,p,i)=>p?m|(1<<i):m,0);
@@ -251,8 +263,9 @@ function renderMissionButtons(){
 function updateButtons(){
   [...missionBox.children].forEach((b,i)=>{
     const lock=!unlocked(i);
+    if(i===REAL)b.hidden=!(isTeacher()||passed[FINAL]);   // FINAL을 깬 조에게만 보임
     b.disabled=lock||checking||navigating;
-    b.className=(i===SEMI?'semi ':'')+(i===FINAL?'fin ':'')+(lock?'locked ':'')+(passed[i]?'passed ':'')+(mission===i?'current':'');
+    b.className=(i===SEMI?'semi ':'')+(i===FINAL?'fin ':'')+(i===REAL?'real ':'')+(lock?'locked ':'')+(passed[i]?'passed ':'')+(mission===i?'current':'');
     b.textContent=(lock?'🔒 ':passed[i]?'✓ ':'')+tag(i);
     b.title=lock?`${i===LIST?'미션 04':i===FINAL?'미션 06':longName(i-1)}을(를) 통과하면 열립니다.`:missions[i].title;
   });
@@ -268,20 +281,24 @@ function showBest(){
   const st=CLS?.devState?.();
   if(!st){el.hidden=info().mode!=='guest';el.textContent='🌐 게스트 모드 · 코드는 이 브라우저에만 임시 저장되고 점수는 기록되지 않습니다.';return;}
   const f=b=>b?`${b.rank} ${b.score}점`:'-';
-  el.hidden=false;el.textContent=`☁️ 우리 조 최고 기록 · SEMI FINAL ${f(st.semiBest)} / FINAL ${f(st.finalBest)}`;
+  el.hidden=false;el.textContent=`☁️ 우리 조 최고 기록 · SEMI FINAL ${f(st.semiBest)} / FINAL ${f(st.finalBest)}`+(passed[FINAL]||st.realBest?` / REAL FINAL ${f(st.realBest)}`:'');
 }
 function applyMission(i){
   mission=i;const m=missions[i];
   $('ad-fault').textContent='⚠ '+m.fault;$('ad-why').textContent=m.description;$('ad-task').textContent=m.task;$('ad-example').textContent=m.example;
   $('ad-list-guide').hidden=i!==LIST;
   const hint=$('ad-hint');
-  hint.hidden=!(i===SEMI||i===FINAL);
-  hint.innerHTML='💡 <b>필요한 변수:</b> 반사광값·온도값·터치값·시선값, 반사광의심·온도의심·터치의심·시선의심, 의심개수, N'+(i===FINAL?', 반복번호 + 리스트 의심목록':'')+
+  hint.hidden=!(i===SEMI||i===FINAL||i===REAL);
+  if(i===REAL){hint.className='ad-real-hint';hint.innerHTML='💡 <b>필요한 변수:</b> 반사광값·온도값·터치값·시선값, 반사광의심·온도의심·터치의심·시선의심, <b>의심점수</b>, <b>기준점수</b> (점수용 변수는 자유롭게 만들어도 돼요)'+
+    '<br>💡 의심점수는 반복할 때마다 <b>0으로 시작</b>해서 다시 더해야 해요.'+
+    '<br>💡 왼쪽 「AI 카메라 실시간 분석」도 이제 2세대가 섞인 시험실을 보여 줘요. ▶ 시작하기로 실행해 보며 어떤 단서가 믿을 만한지 찾아보세요.';}
+  else{hint.className='ad-hint';hint.innerHTML='💡 <b>필요한 변수:</b> 반사광값·온도값·터치값·시선값, 반사광의심·온도의심·터치의심·시선의심, 의심개수, N'+(i===FINAL?', 반복번호 + 리스트 의심목록':'')+
     '<br>💡 미션 03·04의 실습 기준을 그대로 쓰면 억울한 의심이 많이 생길 수 있어요. 3D 교실·데이터뱅크에서 본 <b>함정 학생</b>의 값을 떠올려 기준을 정하세요.'+
-    '<br>💡 어떤 분석값을 쓰지 않으려면 측정 범위보다 큰 기준(예: 반사광 999 이상)을 쓰면 「사용 안 함」으로 처리됩니다.';
-  $('ad-report').hidden=!(i===SEMI||i===FINAL)||!$('ad-report').dataset[i===SEMI?'semi':'final'];
-  if(!$('ad-report').hidden)$('ad-report').innerHTML=$('ad-report').dataset[i===SEMI?'semi':'final'];
-  checkBtn.textContent=(i===SEMI||i===FINAL)?'🚨 확인 요청 알고리즘 검증 + 시험실 100개 평가':i===LIST?'📋 리스트·반복문 검사':'▶ 엔트리 실행 결과 검사';
+    '<br>💡 어떤 분석값을 쓰지 않으려면 측정 범위보다 큰 기준(예: 반사광 999 이상)을 쓰면 「사용 안 함」으로 처리됩니다.';}
+  const rk=i===SEMI?'semi':i===FINAL?'final':i===REAL?'real':null;
+  $('ad-report').hidden=!rk||!$('ad-report').dataset[rk];
+  if(!$('ad-report').hidden)$('ad-report').innerHTML=$('ad-report').dataset[rk];
+  checkBtn.textContent=i===REAL?'💀 의심점수 알고리즘 검증 + 2세대 시험실 100개 평가':(i===SEMI||i===FINAL)?'🚨 확인 요청 알고리즘 검증 + 시험실 100개 평가':i===LIST?'📋 리스트·반복문 검사':'▶ 엔트리 실행 결과 검사';
   statusEl.textContent=isTeacher()?'🧑‍🏫 교사 모드 · 미션을 골라 검사해 볼 수 있습니다.':passed[i]?'✅ 통과한 미션입니다. 다른 코드로 다시 검사해 볼 수도 있습니다.':'미션을 읽고 엔트리에서 블록을 연결한 뒤 「검사」를 눌러 보세요.';
   $('ad-vars').textContent='실행 결과 대기 중';
   updateButtons();showBest();
@@ -315,13 +332,13 @@ function explainFailure(stage,result){
 /* ---------- AI 카메라 실시간 분석(실습 시험실) ---------- */
 let live=null,liveTally={req:0,ai:0,honest:0};
 function newLiveRoom(){
-  const seed=Math.floor(Math.random()*1e9), room=D.createRoom(seed);
+  const seed=Math.floor(Math.random()*1e9), real=mission===REAL, room=D.createRoom(seed,real&&D.realRoomMix?D.realRoomMix(seed):undefined);
   const order=room.map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
-  live={seed,room,r:D.rng(seed*31+5),hist:room.map(()=>[]),order,idx:0,ticks:0};
+  live={seed,room,real,r:D.rng(seed*31+5),hist:room.map(()=>[]),order,idx:0,ticks:0};
 }
 function liveTick(){
   if(!layer.classList.contains('open')||!ready)return;
-  if(!live)newLiveRoom();
+  if(!live||live.real!==(mission===REAL))newLiveRoom();
   live.room.forEach((s,i)=>{live.hist[i].push(D.measure(s,live.r));if(live.hist[i].length>D.WINDOW)live.hist[i].shift();});
   if(++live.ticks>=8){live.ticks=0;live.idx++;if(live.idx>=live.order.length)newLiveRoom();}
   const seat=live.order[live.idx], avg=D.average(live.hist[seat]);
@@ -352,6 +369,7 @@ function renderSnapshot(d){
   if(mission<=1)t.textContent=(d.running?'실행 중 · ':'정지 · ')+'반사광값 '+v(V.reflect);
   else if(mission===2)t.textContent='반사광값 '+v(V.reflect)+' · 반사광의심 '+v(R.reflect);
   else if(mission===3)t.textContent=KEYS.map(k=>`${SN[k].label} ${v(V[k])}→${v(R[k])}`).join(' · ');
+  else if(mission===REAL)t.textContent='의심 '+KEYS.map(k=>v(R[k])).join('/')+' · 의심점수 '+v(d.score)+' · 기준점수 '+v(d.cutoff);
   else if(mission===SEMI)t.textContent='의심 '+KEYS.map(k=>v(R[k])).join('/')+' · 의심개수 '+v(d.dangerCount)+' · N '+v(d.N);
   else t.textContent='의심목록 ['+(Array.isArray(d.list)?d.list.map(v).join(', '):'')+'] · 의심개수 '+v(d.dangerCount)+' · N '+v(d.N);
 }
@@ -360,27 +378,34 @@ function renderSnapshot(d){
 function ruleTextOf(rules,n){
   return KEYS.map(k=>{const r=rules[k];return r?.enabled?`${SN[k].label} ${Number(r.th).toFixed(1).replace(/\.0$/,'')}${SN[k].unit} ${r.op==='ge'?'이상':'이하'}`:`${SN[k].label} 사용 안 함`;}).join(' · ')+` → 의심 ${n}개 이상이면 확인 요청`;
 }
+const maskOf=(rules,avg)=>KEYS.reduce((m,k,i)=>{const r=rules[k];return r?.enabled&&(r.op==='ge'?avg[k]>=r.th:avg[k]<=r.th)?m|(1<<i):m},0);
+function realRuleText(res){
+  const W=res.weights;
+  return KEYS.map((k,i)=>{const r=res.rules[k];return r?.enabled?`${SN[k].label} ${Number(r.th).toFixed(1).replace(/\.0$/,'')}${SN[k].unit} ${r.op==='ge'?'이상':'이하'}${W?` ${W[i]}점`:''}`:`${SN[k].label} 사용 안 함`;}).join(' · ')+` → 의심점수 ${res.cutoff} 이상이면 확인 요청`;
+}
 function decideFrom(rules,n){
   return avg=>{let c=0;for(const k of KEYS){const r=rules[k];if(r?.enabled&&(r.op==='ge'?avg[k]>=r.th:avg[k]<=r.th))c++;}return c>=n;};
 }
 async function runDevEvaluation(res,kind){
-  const rules=res.rules,n=Number(res.threshold);
+  const rules=res.rules,real=kind==='real',n=real?null:Number(res.threshold);
   if(!rules||!KEYS.every(k=>rules[k]&&(rules[k].enabled===false||(['ge','le'].includes(rules[k].op)&&Number.isFinite(rules[k].th)))))throw Error('엔트리 코드의 의심 기준을 읽지 못했습니다.');
-  if(!Number.isInteger(n)||n<1||n>4)throw Error('엔트리에서 정한 N을 확인하지 못했습니다.');
-  const decide=decideFrom(rules,n),stats={ai:0,missed:0,caught:0,honest:0,falseFlag:0},byType={};
+  if(!real&&(!Number.isInteger(n)||n<1||n>4))throw Error('엔트리에서 정한 N을 확인하지 못했습니다.');
+  if(real&&(!Array.isArray(res.alarmTable)||res.alarmTable.length!==16))throw Error('엔트리 코드의 확인 요청 결과표를 읽지 못했습니다.');
+  const table=res.alarmTable;
+  const decide=real?(avg=>table[maskOf(rules,avg)]===1):decideFrom(rules,n),seeds=real?REAL_SEEDS:DEV_SEEDS,mixOf=real?D.realRoomMix:undefined,stats={ai:0,missed:0,caught:0,honest:0,falseFlag:0},byType={};
   const rep=$('ad-report');rep.hidden=false;
-  for(let k=0;k<DEV_SEEDS.length;k+=10){
-    const part=D.evaluateWith(decide,DEV_SEEDS.slice(k,k+10));
+  for(let k=0;k<seeds.length;k+=10){
+    const part=D.evaluateWith(decide,seeds.slice(k,k+10),mixOf);
     Object.keys(stats).forEach(x=>stats[x]+=part.stats[x]);
     Object.entries(part.byType).forEach(([t,v])=>{byType[t]=byType[t]||{n:0,hit:0};byType[t].n+=v.n;byType[t].hit+=v.hit;});
     rep.innerHTML=`<div class="g"><strong>평가 중…</strong><span>${k+10}/100개 시험실</span></div>`;
     await new Promise(r=>setTimeout(r,16));
   }
-  const sc=D.scoreOf(stats),ruleText=ruleTextOf(rules,n);
-  const order=['ai_active','ai_standby','bluelight','hot','habit','thinker','glasses','none'];
+  const sc=D.scoreOf(stats),ruleText=real?realRuleText(res):ruleTextOf(rules,n);
+  const order=['ai_gen2','ai_active','ai_standby','bluelight','hot','habit','thinker','glasses','none'];
   const types=order.filter(t=>byType[t]).map(t=>{const v=byType[t],p=v.n?Math.round(v.hit/v.n*100):0,T=D.TYPES[t];
     return `<div class="${T.ai?'ai':''}"><span>${T.ai?'🚫':'🙂'} ${esc(T.label)}</span><i><u style="width:${p}%"></u></i><span>${p}%</span></div>`;}).join('');
-  const html=`<div class="g"><strong class="${sc.rank==='LEGEND'?'legend':''}">${sc.rank}</strong><span><b>${sc.score.toFixed(1)}점</b> · ${kind==='final'?'FINAL':'SEMI FINAL'} · 시험실 100개</span></div>
+  const html=`<div class="g"><strong class="${sc.rank==='LEGEND'?'legend':''}">${sc.rank}</strong><span><b>${sc.score.toFixed(1)}점</b> · ${real?'REAL FINAL · 2세대 시험실':kind==='final'?'FINAL':'SEMI FINAL'} · 시험실 100개</span></div>
    <div class="row"><div><b style="color:#6ee7a0">${stats.caught}</b>적발한 AI안경</div><div><b style="color:#ff5c6c">${stats.missed}</b>놓친 AI안경</div><div><b style="color:#ffb547">${stats.falseFlag}</b>억울한 의심</div></div>
    <div>공정성 ${sc.fairness.toFixed(1)}/50 (놓침 ${(sc.missRate*100).toFixed(1)}%) · 인권 ${sc.rights.toFixed(1)}/50 (억울한 의심 ${(sc.falseRate*100).toFixed(1)}%)</div>
    <div class="ad-types"><b style="font-size:11.5px;color:#9ad7ff">학생 유형별 확인 요청 비율 (AI안경은 높을수록, 나머지는 낮을수록 좋아요)</b>${types}</div>
@@ -424,16 +449,18 @@ checkBtn.addEventListener('click',()=>{
   if(checking||navigating||!unlocked(mission))return;
   beep([660],.05,.05,'square',.03);
   checking=true;pendingMission=mission;updateButtons();
-  statusEl.textContent=(mission===SEMI||mission===FINAL)?'내 엔트리 코드를 실제로 실행하며 의심 기준과 N을 찾는 중입니다… (10~30초)':'내 엔트리 코드를 실행해 검사하는 중입니다…';
+  statusEl.textContent=(mission===SEMI||mission===FINAL||mission===REAL)?'내 엔트리 코드를 실제로 실행하며 의심 기준과 N을 찾는 중입니다… (10~30초)':'내 엔트리 코드를 실행해 검사하는 중입니다…';
   post({type:'AIG_TEST',mission});
 });
 async function onCheckResult(d){
   const tested=pendingMission;checking=false;pendingMission=null;
   if(tested===null)return;
-  if(d.ok&&(tested===SEMI||tested===FINAL)){
+  if(d.ok&&(tested===SEMI||tested===FINAL||tested===REAL)){
     checking=true;updateButtons();
-    statusEl.textContent='✅ 확인 요청 알고리즘 검증 완료!\n'+(d.details||[]).slice(2).join('\n')+'\n\n이제 시험실 100개(학생 2,400명)로 평가합니다…';
-    const kind=tested===FINAL?'final':'semi';
+    statusEl.textContent='✅ 확인 요청 알고리즘 검증 완료!\n'+(d.details||[]).slice(tested===REAL?1:2).join('\n')+'\n\n이제 시험실 100개(학생 2,400명)로 평가합니다…';
+    const kind=tested===REAL?'real':tested===FINAL?'final':'semi';
+    const stageName=tested===REAL?'REAL FINAL':tested===FINAL?'FINAL':'SEMI FINAL';
+    const firstFinal=tested===FINAL&&!passed[FINAL];
     try{
       const r=await runDevEvaluation(d,kind);
       passed[tested]=true;persistProgress();saveNow('mission-pass');missionClear();
@@ -442,8 +469,10 @@ async function onCheckResult(d){
         try{const s=await CLS.recordDevScore(kind,r);saveNote=s.saved?'\n☁️ 우리 조 최고 기록으로 현황판에 저장했습니다.':`\n☁️ 현황판 최고 기록(${s.best?.score??'-'}점)은 그대로입니다.`;}
         catch(e){saveNote='\n⚠ 점수 저장 실패: '+(e.message||e);}
       }else saveNote=isTeacher()?'\n🧑‍🏫 교사 점수는 현황판에 기록하지 않습니다.':'\n🌐 게스트 점수는 기록되지 않습니다.';
-      statusEl.textContent=`✅ ${tested===FINAL?'FINAL':'SEMI FINAL'} 평가 완료! ${r.score.toFixed(1)}점 / ${r.rank} 등급\n${r.ruleText}${saveNote}`+(tested===SEMI?'\n🔓 미션 06(리스트)도 도전할 수 있습니다.':'');
-      if(r.rank==='LEGEND'&&typeof window.celebrateLegend==='function'){window.celebrateLegend(r.score);const sub=$('legendSub');if(sub)sub.textContent=`🏆 엔트리 ${tested===FINAL?'FINAL':'SEMI FINAL'} ${r.score}점 · 내 코드로 만든 최상위 AI CCTV!`;}
+      const tip=d.details?.find(l=>l.startsWith('💡'));
+      statusEl.textContent=`✅ ${stageName} 평가 완료! ${r.score.toFixed(1)}점 / ${r.rank} 등급\n${r.ruleText}${saveNote}`+(tested===SEMI?'\n🔓 미션 06(리스트)도 도전할 수 있습니다.':'')+(tested===FINAL?'\n\n💀 숨겨진 스테이지 「REAL FINAL」이 열렸습니다! 미션 버튼 아래를 확인하세요.':'')+(tip?'\n'+tip:'');
+      if(firstFinal)setTimeout(()=>{beep([392,0,392,523,659],.16,.16,'sawtooth',.04);const b=missionBox.children[REAL];if(b){b.animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1.05)',opacity:1},{transform:'scale(1)'}],{duration:700});}},1400);
+      if(r.rank==='LEGEND'&&typeof window.celebrateLegend==='function'){window.celebrateLegend(r.score);const sub=$('legendSub');if(sub)sub.textContent=`🏆 엔트리 ${stageName} ${r.score}점 · 내 코드로 만든 최상위 AI CCTV!`;}
       showBest();
     }catch(e){statusEl.textContent='❌ 시험실 100개 평가 오류: '+String(e.message||e);}
     finally{checking=false;updateButtons();}
@@ -555,7 +584,7 @@ function destroyFrame(){
   if(iframe){try{iframe.src='about:blank'}catch(_){}iframe.remove();}
   iframe=null;frameScope=null;ready=false;readyToSave=false;checking=false;pendingMission=null;navigating=false;
   passed.fill(false);mission=0;live=null;liveTally={req:0,ai:0,honest:0};
-  const rep=$('ad-report');rep.hidden=true;delete rep.dataset.semi;delete rep.dataset.final;
+  const rep=$('ad-report');rep.hidden=true;delete rep.dataset.semi;delete rep.dataset.final;delete rep.dataset.real;
 }
 function createFrame(){
   destroyFrame();

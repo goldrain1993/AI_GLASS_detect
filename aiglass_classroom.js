@@ -155,12 +155,12 @@ async function recordEval(r){
  *  비공개(조원·교사만): aiglass-v1/private/classes/c{반}/teams/g{조}/code  — 엔트리 프로젝트
  *  교사 본인 작업: aiglass-v1/private/teacherWork/{uid}/code
  */
-const DEV_MISSIONS=7, MAX_PROJECT=1250000;
-const popcount=m=>{let n=0;for(let i=0;i<DEV_MISSIONS;i++)if(m&(1<<i))n++;return n};
+const DEV_MISSIONS=8, MAX_PROJECT=1250000;   // 미션 01~FINAL(7개) + REAL FINAL
+const popcount=m=>{let n=0;for(let i=0;i<7;i++)if(m&(1<<i))n++;return n};   // 현황판의 「미션 ○/7」(REAL FINAL은 따로 표시)
 function devState(){
   if(mode!=='student')return null;
   const d=devData||{};
-  return {mask:Number(d.progress?.mask)||0,semiBest:d.semiBest||null,finalBest:d.finalBest||null};
+  return {mask:Number(d.progress?.mask)||0,semiBest:d.semiBest||null,finalBest:d.finalBest||null,realBest:d.realBest||null};
 }
 async function saveDevProgress(mask){
   if(mode!=='student'||!team)return false;
@@ -170,11 +170,11 @@ async function saveDevProgress(mask){
     if(old&&next===prev)return; return {mask:next,updatedAt:fb.database.ServerValue.TIMESTAMP};},()=>{},false);
   return true;
 }
-// kind: 'semi' | 'final' — 더 높은 점수일 때만 기록(같은 점수는 먼저 받은 기록 유지)
+// kind: 'semi' | 'final' | 'real' — 더 높은 점수일 때만 기록(같은 점수는 먼저 받은 기록 유지)
 async function recordDevScore(kind,r){
   if(mode!=='student'||!team)return {saved:false};
-  if(kind!=='semi'&&kind!=='final')throw Error('기록 종류 오류');
-  const entry={score:r.score,rank:r.rank,n:r.n,caught:r.stats.caught,missed:r.stats.missed,falseFlag:r.stats.falseFlag,
+  if(kind!=='semi'&&kind!=='final'&&kind!=='real')throw Error('기록 종류 오류');
+  const entry={score:r.score,rank:r.rank,n:kind==='real'?1:r.n,caught:r.stats.caught,missed:r.stats.missed,falseFlag:r.stats.falseFlag,
     rule:String(r.ruleText||'').slice(0,1500),by:user.uid,at:fb.database.ServerValue.TIMESTAMP};
   const ref=db.ref(teamPath(team.c,team.g)+'/dev/'+kind+'Best');
   const tx=await ref.transaction(old=>{ if(old&&Number(old.score)>=r.score)return; return entry; },()=>{},false);
@@ -228,7 +228,7 @@ function card(e,gold){
       <span class="cb-count" title="형성평가 도전 횟수">${e.count}회 도전</span></div>
     <div class="cb-names">${names}</div>
     <div class="cb-score">📈 형성평가 최고: ${e.score===null?'<span class="muted">미응시</span>':`<b class="${lbl==='LEGEND'?'cb-legend':''}">${lbl}</b> · ${e.score}점`}</div>
-    <div class="cb-score cb-dev">🧩 엔트리: 미션 ${e.devPassed}/7 · SEMI ${devScoreHTML(e.dev?.semiBest)} · FINAL ${devScoreHTML(e.dev?.finalBest)}</div>
+    <div class="cb-score cb-dev">🧩 엔트리: 미션 ${e.devPassed}/7 · SEMI ${devScoreHTML(e.dev?.semiBest)} · FINAL ${devScoreHTML(e.dev?.finalBest)}${e.dev?.realBest?` · 💀 REAL ${devScoreHTML(e.dev.realBest)}`:''}</div>
     ${teacher&&e.count>0?`<button class="cb-reset" data-c="${e.c}" data-g="${e.g}">형성평가 초기화</button>`:''}
     ${teacher&&e.dev?`<button class="cb-reset cb-devreset" data-c="${e.c}" data-g="${e.g}">엔트리 기록 초기화</button>`:''}
   </article>`;
@@ -268,7 +268,7 @@ function wireBoard(){
     teacherAction(async()=>{await db.ref(`${ROOT}/classes/c${c}/settings/groupCount`).set(n+1);groupCounts[c]=n+1;loadBoard()},c+'반 '+(n+1)+'조를 추가했습니다'); });
   $('cbGrid').addEventListener('click',e=>{
     const del=e.target.closest('.cb-del'), devReset=e.target.closest('.cb-devreset'), reset=devReset?null:e.target.closest('.cb-reset');
-    if(devReset){ const {c,g}=devReset.dataset; if(!confirm(`${c}반 ${g}조의 엔트리 개발자모드 기록(미션 진행·SEMI·FINAL 최고 점수)을 지울까요?\n학생이 만든 엔트리 코드는 지워지지 않습니다.`))return;
+    if(devReset){ const {c,g}=devReset.dataset; if(!confirm(`${c}반 ${g}조의 엔트리 개발자모드 기록(미션 진행·SEMI·FINAL·REAL FINAL 최고 점수)을 지울까요?\n학생이 만든 엔트리 코드는 지워지지 않습니다.`))return;
       teacherAction(()=>db.ref(teamPath(c,g)+'/dev').remove(),`${c}반 ${g}조 엔트리 기록을 초기화했습니다`); return; }
     if(del){ const {c,g,s}=del.dataset; if(!confirm(`${c}반 ${g}조의 이 학생 등록을 삭제할까요?\n(형성평가 기록은 지워지지 않습니다)`))return;
       teacherAction(()=>db.ref(teamPath(c,g)+'/members/'+s).remove(),'등록을 삭제했습니다'); }
