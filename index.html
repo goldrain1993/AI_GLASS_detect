@@ -228,7 +228,7 @@ body:not(.prestart) .titlecard{display:none}
 .toast.show{opacity:1}
 @media (max-width:1050px){main{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}}
 </style>
-<script src="./aiglass_classroom.js?v=4"></script>
+<script src="./aiglass_classroom.js?v=5"></script>
 <script type="importmap">
 {"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}
 </script>
@@ -500,7 +500,9 @@ const AIG_DATA = (() => {
   function shouldRequest(values, rule){ return dangerFlags(values,rule).reduce((a,b)=>a+b,0) >= requiredCount(rule); }
 
   // 시험실 1개를 끝까지 분석: 학생마다 확인 요청 여부와 처음 요청된 시점을 돌려줌
-  function runRoom(seed, rule){
+  function runRoom(seed, rule){ return runRoomWith(seed, avg=>shouldRequest(avg,rule)); }
+  // decide(avg): 3초 평균 분석값으로 확인 요청 여부를 정하는 함수(엔트리 개발자모드가 학생 코드의 판단을 넣음)
+  function runRoomWith(seed, decide){
     const room=createRoom(seed), r=rng(seed*13+7);
     const hist=room.map(()=>[]), firstHit=room.map(()=>null);
     const timeline=[];
@@ -508,7 +510,7 @@ const AIG_DATA = (() => {
       const frame=room.map((s,i)=>{
         hist[i].push(measure(s,r)); if(hist[i].length>WINDOW) hist[i].shift();
         const avg=average(hist[i]);
-        if(firstHit[i]===null && hist[i].length>=Math.min(WINDOW,3) && shouldRequest(avg,rule)) firstHit[i]=t;
+        if(firstHit[i]===null && hist[i].length>=Math.min(WINDOW,3) && decide(avg)) firstHit[i]=t;
         return avg;
       });
       timeline.push(frame);
@@ -528,10 +530,11 @@ const AIG_DATA = (() => {
     let rank=score>=98?'LEGEND':score>=90?'S':score>=80?'A':score>=65?'B':score>=50?'C':'D';
     return {missRate,falseRate,fairness,rights,score,rank};
   }
-  function evaluate(rule, seeds){
+  function evaluate(rule, seeds){ return evaluateWith(avg=>shouldRequest(avg,rule), seeds); }
+  function evaluateWith(decide, seeds){
     const byType={}; const stats={ai:0,missed:0,caught:0,honest:0,falseFlag:0};
     seeds.forEach(seed=>{
-      const {room,firstHit}=runRoom(seed,rule);
+      const {room,firstHit}=runRoomWith(seed,decide);
       room.forEach((s,i)=>{
         const hit=firstHit[i]!==null;
         byType[s.type]=byType[s.type]||{n:0,hit:0}; byType[s.type].n++; if(hit) byType[s.type].hit++;
@@ -541,7 +544,7 @@ const AIG_DATA = (() => {
     return {stats, byType, ...scoreOf(stats)};
   }
   const defaultRule=()=>({enabled:Object.fromEntries(SENSORS.map(s=>[s.key,true])), th:Object.fromEntries(SENSORS.map(s=>[s.key,s.th])), logic:'OR', n:2});
-  return {SENSORS,TYPES,ROOM_MIX,roomMix,WINDOW,DURATION,CAMS,seatPos,rng,createRoom,measure,average,dangerFlags,requiredCount,shouldRequest,runRoom,evaluate,scoreOf,defaultRule};
+  return {SENSORS,TYPES,ROOM_MIX,roomMix,WINDOW,DURATION,CAMS,seatPos,rng,createRoom,measure,average,dangerFlags,requiredCount,shouldRequest,runRoom,runRoomWith,evaluate,evaluateWith,scoreOf,defaultRule};
 })();
 window.AIG_DATA = AIG_DATA;
 </script>
@@ -1523,5 +1526,6 @@ frame();
 window.__aig3d={scene,camera,controls,students,get sim(){return sim;},setView};
 
 </script>
+<script src="./aiglass_entry_mode.js?v=1" defer></script>
 </body>
 </html>

@@ -1,0 +1,1415 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AI안경 탐지 시스템 | EntryJS 편집기 v1.0 · 변수에서 감독관 확인 요청까지</title>
+<link href="https://entry-cdn.pstatic.net/lib/entry-tool/dist/entry-tool.css" rel="stylesheet" onerror="this.onerror=null;this.href='https://playentry.org/lib/entry-tool/dist/entry-tool.css'"/>
+<link href="https://entry-cdn.pstatic.net/lib/entry-js/dist/entry.min.css" rel="stylesheet" onerror="this.onerror=null;this.href='https://playentry.org/lib/entry-js/dist/entry.min.css'"/>
+<style>
+html.nepal-embedded #top{display:none!important}
+html.nepal-embedded #workspace{height:100vh!important}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f3f5fa;font-family:system-ui,'Malgun Gothic',sans-serif}
+#workspace{height:calc(100vh - 48px);width:100%;overflow:hidden;position:relative;background:#fff}
+#top{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#e9f1e6;color:#21431d;font-size:13px;font-weight:800;border-bottom:1px solid #c1d9bc;box-sizing:border-box}
+#status{color:#396b32;font-size:12px}
+#nepal-block-inspector{font-size:11px;background:#fff;border:1px solid #aacba2;border-radius:7px;padding:5px 7px;color:#22552d;cursor:pointer}
+#nepal-block-inspector:hover{background:#e3f6dd}
+#nepal-block-panel{position:fixed;right:18px;top:56px;z-index:2147482000;background:#172b1b;border:2px solid #82c367;border-radius:10px;color:#f2ffef;padding:16px;width:min(600px,90vw);max-height:70vh;overflow:auto;box-shadow:0 15px 36px #0008;display:none}
+#nepal-block-panel pre{white-space:pre-wrap;word-break:break-all;font-size:12px;line-height:1.65}
+#nepal-block-panel button{cursor:pointer;border:0;border-radius:6px;background:#b0ee90;color:#173219;padding:7px 12px;font-weight:bold;margin-right:9px}#fatal{position:absolute;inset:48px 0 0;background:#131b15;color:white;padding:20px;line-height:1.8;overflow:auto;display:none;z-index:99999}#fatal strong{font-size:20px;color:#ffb3a4}
+
+/* v1.0 standalone EntryJS sprite chooser: EntryJS dispatches events but does not open its catalog. */
+#nepalSpriteChooser[hidden]{display:none!important}
+#nepalSpriteChooser{position:fixed;inset:0;z-index:2147483000;background:rgba(8,21,18,.80);display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-family:system-ui,'Malgun Gothic',sans-serif}
+#nepalSpriteChooser .npdialog{background:#fff;width:min(720px,96vw);max-height:88vh;overflow-y:auto;border-radius:15px;box-shadow:0 25px 60px #0008;color:#20332c;border:2px solid #89b66e}
+#nepalSpriteChooser .nphead{display:flex;align-items:center;justify-content:space-between;padding:17px 21px;border-bottom:1px solid #d9e7dc;background:#f3faf4}
+#nepalSpriteChooser .nphead strong{font-size:19px}
+#nepalSpriteChooser button{font:inherit;cursor:pointer}
+#nepalSpriteChooser .npclose{border:1px solid #c4d5cb;border-radius:8px;padding:6px 12px;background:#fff;font-size:20px}
+#nepalSpriteChooser .npcontent{padding:20px}
+#nepalSpriteChooser .nphint{font-size:13px;color:#526658;margin:0 0 16px;line-height:1.55}
+#nepalSpriteChooser .npgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#nepalSpriteChooser .npsprite{background:#f5faf7;border:2px solid #d7e5dc;border-radius:11px;padding:12px 5px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;color:#21352b;font-size:13px;font-weight:700}
+#nepalSpriteChooser .npsprite:hover,#nepalSpriteChooser .npsprite:focus-visible{border-color:#38a65b;background:#effbed;outline:none}
+#nepalSpriteChooser .npsprite img{height:86px;width:90px;object-fit:contain}
+#nepalSpriteChooser .npfooter{margin-top:20px;padding:14px 0 0;border-top:1px solid #dde5df;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#nepalSpriteChooser .npupload{background:#e0f5e4;border:1px solid #73b787;border-radius:9px;padding:9px 14px;color:#123820;cursor:pointer;font-size:13px;font-weight:700}
+#nepalSpriteChooser .npmsg{margin-top:12px;font-size:13px;min-height:18px;color:#b13d2b}
+@media(max-width:660px){#nepalSpriteChooser .npgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<script>if(window.self!==window.top)document.documentElement.classList.add('nepal-embedded');
+document.addEventListener('pointerdown',e=>{
+  if(window.self===window.top)return;
+  if(e.button!==0&&e.pointerType!=='touch')return;
+  // The parent plays clicks so all sounds use a single level/mute control.
+  try{window.parent.postMessage({type:'AIG_ENTRY_UI_TAP'},location.origin)}catch(_){}
+},true);
+</script>
+<div id="top"><span>🟢 실제 엔트리(EntryJS) 블록 편집기 · AI안경 v1.0</span><span style="display:flex;align-items:center;gap:12px"><button id="nepal-block-inspector" type="button" title="AI 카메라 분석값 블록 메뉴 재등록 및 진단">🧩 분석값 블록 점검</button><span id="nepal-sensor-preview" style="font-size:11px;color:#356a48;white-space:nowrap" title="AI 카메라 내부 분석값(읽기 전용) · 자료의 타원형 블록으로만 접근">📡 AI 카메라 분석 중…</span><span id="assets-status" role="button" tabindex="0" title="클릭하면 이미지 오류 진단을 볼 수 있습니다" style="font-size:11px;cursor:pointer">이미지 리소스 경로 확인 중</span><span id="status">외부 라이브러리를 불러오는 중…</span></span></div>
+<div id="workspace"></div><div id="nepal-block-panel" role="dialog" aria-label="분석값 블록 진단"><strong>AI안경 × ENTRY 블록 등록 진단</strong><pre id="nepal-block-diagnostic"></pre><button id="nepal-block-refresh" type="button">자료 블록 다시 등록</button><button id="nepal-block-close" type="button">닫기</button></div><div id="assets-report" style="position:fixed;right:14px;top:58px;z-index:999998;width:min(600px,92vw);max-height:65vh;overflow:auto;background:#16241a;color:white;border:2px solid #86c85d;border-radius:10px;padding:16px;display:none;box-shadow:0 12px 30px #0005"><div style="display:flex;justify-content:space-between;align-items:center"><strong>엔트리 이미지 리소스 진단</strong><button id="close-assets" style="padding:6px 10px">닫기</button></div><pre id="assets-report-text" style="font-size:12px;white-space:pre-wrap;word-break:break-all"></pre><button id="copy-assets" style="padding:6px 10px;background:#a4e06b;border:0">진단 내용 복사하기</button></div><div id="fatal"><strong>엔트리 편집기를 불러오지 못했습니다</strong><p id="fatal-msg" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px"></p><div style="display:flex;flex-wrap:wrap;gap:12px"><button onclick="navigator.clipboard.writeText(document.getElementById('fatal-msg').textContent).then(()=>this.textContent='오류 내용 복사됨').catch(()=>this.textContent='복사 실패: 문구를 직접 선택하세요')" style="font-size:15px;padding:10px;background:#b6e874;color:#11200b;border:0;border-radius:6px;cursor:pointer">오류 내용 복사하기</button><button onclick="location.reload()" style="font-size:15px;padding:10px;background:#234a29;color:#fff;border:1px solid #4b8556;border-radius:6px;cursor:pointer">다시 시도</button></div></div>
+
+<div id="nepalSpriteChooser" hidden role="dialog" aria-modal="true" aria-labelledby="nepalSpriteTitle">
+ <section class="npdialog"><div class="nphead"><strong id="nepalSpriteTitle">오브젝트 추가하기</strong><button type="button" class="npclose" id="nepalSpriteClose" aria-label="닫기">×</button></div>
+ <div class="npcontent"><p class="nphint">실제 엔트리 프로젝트에 오브젝트가 추가됩니다. 미션에 사용할 기본 오브젝트를 고르거나 PNG/JPG 이미지를 선택하세요.</p>
+ <div class="npgrid" id="nepalSpriteGrid"></div>
+ <div class="npfooter"><label class="npupload" for="nepalImageUpload">＋ 내 이미지 선택 (PNG/JPG)</label><input type="file" id="nepalImageUpload" accept="image/png,image/jpeg,image/webp" hidden><span style="font-size:12px;color:#66766a">선택한 이미지는 현재 브라우저 프로젝트에만 추가됩니다.</span></div>
+ <div id="nepalSpriteMessage" role="status" class="npmsg"></div></div></section>
+</div>
+<script>
+/* EntryJS is loaded from its publisher and independently hosted fallbacks below. It is NOT an imitation block editor. */
+const statusEl=document.getElementById('status');
+function notify(type,data={}){try{window.parent.postMessage(Object.assign({type},data),location.origin)}catch(e){console.warn(e)}}
+function fail(message){const report=typeof debugReport==='function'?debugReport(message):message;statusEl.textContent='초기화 오류';document.getElementById('fatal').style.display='block';document.getElementById('fatal-msg').textContent=report;notify('ENTRY_ERROR',{message:report})}
+window.addEventListener('error',(e)=>{if(!window.__entryReady)console.warn('Entry dependency error',e.message,e.filename)});
+/*
+ * v0.6: EntryJS dependencies are NOT all hosted at playentry.org/lib/.
+ * Official EntryJS documentation refers to https://entry-cdn.pstatic.net/
+ * and recommends hosting a consistent self-controlled lib tree.
+ * We first try well-known vendor CDN URLs (for third-party libs), then
+ * the Entry CDN and original playentry paths. Do not silently fake EntryJS.
+ */
+// v1.0: The script element's onload does NOT mean its JavaScript executed
+// successfully. Capture runtime errors to distinguish script load vs script eval.
+const bootNotes=[];
+const executionErrors=[];
+let currentlyLoading='(없음)';
+window.PUBLIC_PATH_FOR_ENTRYJS='https://entry-cdn.pstatic.net/lib/entry-js/dist/';
+window.addEventListener('error',e=>{
+  // Script execution error; resource failures usually have an ErrorEvent with a target.
+  const msg=e.message || (e.target?.src ? '자원 로드 오류: '+e.target.src : '스크립트 오류');
+  if(!msg || /ResizeObserver loop limit exceeded/.test(msg))return;
+  executionErrors.push({stage:currentlyLoading,message:msg,source:e.filename||e.target?.src||'',line:e.lineno||0,column:e.colno||0,stack:e.error?.stack||''});
+},true);
+window.addEventListener('unhandledrejection',e=>{
+  executionErrors.push({stage:currentlyLoading,message:'Promise 오류: '+String(e.reason?.message||e.reason),stack:e.reason?.stack||''});
+});
+const deps = [
+  ['entry-js/extern/lang/ko.js','',true],
+  // CreateJS order matters: Preload → Easel → Sound.
+  ['PreloadJS/lib/preloadjs-0.6.0.min.js','',true],
+  ['EaselJS/lib/easeljs-0.8.0.min.js','',true],
+  ['SoundJS/lib/soundjs-0.6.0.min.js','',true],
+  ['SoundJS/lib/flashaudioplugin-0.6.0.min.js','',true],
+  ['lodash/dist/lodash.min.js','lodash',true],
+  ['jquery/jquery.min.js','jquery',true],
+  ['jquery-ui/ui/minified/jquery-ui.min.js','jqueryui',true],
+  ['velocity/velocity.min.js','velocity',true],
+  ['codemirror/lib/codemirror.js','codemirror',true],
+  ['codemirror/addon/hint/show-hint.js','codemirror-hint',true],
+  ['codemirror/addon/lint/lint.js','codemirror-lint',true],
+  ['codemirror/addon/selection/active-line.js','codemirror-active',true],
+  ['codemirror/mode/javascript/javascript.js','codemirror-js',true],
+  ['codemirror/addon/hint/javascript-hint.js','codemirror-jshint',true],
+  ['fuzzy/lib/fuzzy.js','fuzzy',true],
+  ['entry-js/extern/util/filbert.js','',true],
+  ['entry-js/extern/util/CanvasInput.js','',true],
+  ['entry-js/extern/util/ndgmr.Collision.js','',true],
+  ['entry-js/extern/util/handle.js','',true],
+  ['entry-js/extern/util/bignumber.min.js','',true],
+  ['socket.io-client/socket.io.js','socket',true],
+  ['@react-18','react',true],
+  ['@react-dom-18','reactdom',true],
+  ['entry-lms/dist/assets/app.js','',true],
+  ['components-webfontloader/webfontloader.js','',false],
+  ['entry-js/extern/util/static.js','',true],
+  ['entry-tool/dist/entry-tool.js','',true],
+  // Both are present in the official 'EntryJS 실행하기' integration example;
+  // previous v0.6 missed them, so onload could pass while Entry.init failed.
+  ['entry-paint/dist/static/js/entry-paint.js','',true],
+  ['sound-editor/sound-editor.js','soundeditor',true],
+  ['legacy-video/index.js','legacyvideo',true],
+  ['entry-js/dist/entry.min.js','entryjs',true]
+];
+const official='https://entry-cdn.pstatic.net';
+const legacy='https://playentry.org';
+const mirror='https://code.205.kr';
+// Third-party standalone hosting example documents these built module URLs.
+const specialSources={
+ 'soundeditor':[`${mirror}/lib/sound-editor/sound-editor.js`,`${legacy}/lib/sound-editor/sound-editor.js`],
+ 'legacyvideo':[`${mirror}/lib/legacy-video/index.js`],
+ entryjs:[`${official}/lib/entry-js/dist/entry.min.js`,`${legacy}/lib/entry-js/dist/entry.min.js`,`${mirror}/lib/entry-js/dist/entry.min.js`]
+};
+const thirdParty={
+  lodash:['https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js'],
+  react:['https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js'],
+  reactdom:['https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js'],
+  jquery:['https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js'],
+  jqueryui:['https://cdn.jsdelivr.net/npm/jquery-ui-dist@1.13.3/jquery-ui.min.js'],
+  velocity:['https://cdn.jsdelivr.net/npm/velocity-animate@1.5.2/velocity.min.js'],
+  codemirror:['https://cdn.jsdelivr.net/npm/codemirror@5.65.20/lib/codemirror.js'],
+  'codemirror-hint':['https://cdn.jsdelivr.net/npm/codemirror@5.65.20/addon/hint/show-hint.js'],
+  'codemirror-lint':['https://cdn.jsdelivr.net/npm/codemirror@5.65.20/addon/lint/lint.js'],
+  'codemirror-active':['https://cdn.jsdelivr.net/npm/codemirror@5.65.20/addon/selection/active-line.js'],
+  'codemirror-js':['https://cdn.jsdelivr.net/npm/codemirror@5.65.20/mode/javascript/javascript.js'],
+  'codemirror-jshint':['https://cdn.jsdelivr.net/npm/codemirror@5.65.20/addon/hint/javascript-hint.js'],
+  fuzzy:['https://cdn.jsdelivr.net/npm/fuzzy@0.1.3/lib/fuzzy.js'],
+  socket:['https://cdn.jsdelivr.net/npm/socket.io-client@2.5.0/dist/socket.io.js']
+};
+// Pinned local copies, with original CDNs retained as a fallback.
+const localVendor={
+ jquery:'./lib/vendor/jquery-3.7.1.min.js',
+ jqueryui:'./lib/vendor/jquery-ui-1.13.3.min.js',
+ fuzzy:'./lib/vendor/fuzzy-0.1.3.js',
+ 'codemirror-hint':'./lib/vendor/codemirror-5.65.20-show-hint.js',
+ 'codemirror-lint':'./lib/vendor/codemirror-5.65.20-lint.js',
+ 'codemirror-active':'./lib/vendor/codemirror-5.65.20-active-line.js',
+ 'codemirror-js':'./lib/vendor/codemirror-5.65.20-javascript.js',
+ 'codemirror-jshint':'./lib/vendor/codemirror-5.65.20-javascript-hint.js'
+};
+function primeLocalLibraries(){
+ // Download in parallel but leave evaluation in its required serial dependency order.
+ Object.values(localVendor).forEach(href=>{
+   const link=document.createElement('link');
+   link.rel='preload';link.as='script';link.href=href;
+   document.head.appendChild(link);
+ });
+}
+function unique(a){return [...new Set(a)];}
+function urlsFor(path,key){
+  if(path==='@react-18')return unique([...(thirdParty.react||[]),`${legacy}/js/react18/react.production.min.js`]);
+  if(path==='@react-dom-18')return unique([...(thirdParty.reactdom||[]),`${legacy}/js/react18/react-dom.production.min.js`]);
+  // Prefer the independently documented built module path for modules that
+  // do not exist at the old path. Keep a local file first for future self-hosting.
+  const opt=key==='soundeditor'||key==='legacyvideo'
+    ? [`./lib/${path}`,...(specialSources[key]||[]),`${official}/lib/${path}`]
+    : [...(localVendor[key]?[localVendor[key]]:[]),...(thirdParty[key]||[]),`./lib/${path}`,`${official}/lib/${path}`,`${legacy}/lib/${path}`];
+  if(key==='entryjs')opt.push(`${mirror}/lib/${path}`);
+  return unique(opt);
+}
+function loadOnce(src,timeout=15000,anonymous=false){return new Promise((resolve,reject)=>{
+  const el=document.createElement('script');el.src=src;el.async=false;
+  // Cross-origin error diagnostics need anonymous+CORS-enabled response.
+  // If the host does not send CORS headers, the loader retries normally.
+  if(anonymous && /^https?:/.test(src))el.crossOrigin='anonymous';
+  let settled=false;
+  const finish=(ok,reason)=>{if(settled)return;settled=true;clearTimeout(t);el.onload=null;el.onerror=null;if(!ok){el.remove();reject(new Error(reason));}else resolve();};
+  const t=setTimeout(()=>finish(false,'시간 초과'),timeout);
+  el.onload=()=>finish(true);
+  el.onerror=()=>finish(false,anonymous?'접속/파일/CORS 오류':'접속/파일 오류');
+  document.head.appendChild(el);
+});}
+async function loadScriptSmart(src,path){
+  if(path!=='entry-js/dist/entry.min.js')return await loadOnce(src);
+  // Attempt to expose a real exception for the main runtime (rather than Script error.).
+  // On transport-level failure only, retry without crossOrigin.
+  try{return await loadOnce(src,15000,true)}
+  catch(e){if(/CORS|접속|파일/.test(e.message)){
+    bootNotes.push(`진단: ${src} crossOrigin 실패 → 일반 script 재시도`);
+    return await loadOnce(src,15000,false);
+  }throw e;}
+}
+async function loadDependency(path,key,required,index,total){
+  const urls=urlsFor(path,key);
+  const failReasons=[];
+  for(let i=0;i<urls.length;i++){
+    const src=urls[i];currentlyLoading=path;
+    statusEl.textContent=`라이브러리 ${index}/${total} · ${path}${i?' (대체 주소 '+(i+1)+')':''}`;
+    const before=executionErrors.length;
+    try{
+      await loadScriptSmart(src,path);
+      if(key==='lodash'&&typeof window._!=='function')throw Error('Lodash 객체 없음');
+      if(key==='react'&&!window.React)throw Error('React 객체 없음');
+      if(key==='reactdom'&&!window.ReactDOM)throw Error('ReactDOM 객체 없음');
+      if(key==='entryjs'){
+        // A loaded script can still throw before it defines Entry.init.
+        // Missing dependencies should be diagnosed before calling the runtime.
+        for(let retry=0;retry<12 && typeof window.Entry?.init!=='function';retry++) await new Promise(r=>setTimeout(r,150));
+        if(typeof window.Entry?.init!=='function'){
+          const jsErr=executionErrors.slice(before).map(x=>x.message).join(' / ');
+          throw Error(`JavaScript 로드 후 Entry.init 없음 (window.Entry=${typeof window.Entry}, init=${typeof window.Entry?.init})`+(jsErr?' · 실행 오류: '+jsErr:''));
+        }
+      }
+      bootNotes.push(`✓ ${path}: ${src}`);
+      currentlyLoading='(없음)';return;
+    }catch(e){
+      const runError=executionErrors.slice(before).map(x=>x.message).join(' / ');
+      failReasons.push(`${src}: ${e.message}${runError?' [스크립트 오류: '+runError+']':''}`);
+    }
+  }
+  currentlyLoading='(없음)';
+  bootNotes.push(`✗ ${path}: ${failReasons.join(' | ')}`);
+  if(!required){return;}
+  throw new Error(`필수 라이브러리 실패: ${path}\n${failReasons.join('\n')}`);
+}
+function debugReport(problem){
+  const entryObj=window.Entry;
+  return [
+    `AI안경 × ENTRY v1.0 오류 진단`,
+    `문제: ${problem}`,
+    `Entry: ${typeof entryObj} / Entry.init: ${typeof entryObj?.init}`,
+    `module globals: EntryStatic=${typeof window.EntryStatic}; EntryTool=${typeof window.EntryTool}; EntryPaint=${typeof window.EntryPaint}; soundEditor=${typeof window.SoundEditor}; legacyVideo=${typeof window.LegacyVideo}; createjs=${typeof window.createjs}; React=${typeof window.React}; ReactDOM=${typeof window.ReactDOM}`,
+    `URL: ${location.href}`,
+    `실행 중 오류 (${executionErrors.length}건):`,
+    ...(executionErrors.length?executionErrors.slice(-15).map((x,i)=>`${i+1}. [${x.stage}] ${x.message}\n${x.source}${x.line?':'+x.line+':'+x.column:''}\n${String(x.stack||'').slice(0,700)}`):['감지되지 않음 — 교차 출처 스크립트 오류는 브라우저 정책으로 상세 내용이 숨겨질 수 있습니다.']),
+    `라이브러리 최근 상태:`,...bootNotes.slice(-18)
+  ].join('\n');
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+/* AI안경 탐지 연구소 × EntryJS v1.0
+ * AI 카메라 분석값은 읽기 전용 내부 저장소에만 있습니다(엔트리 변수가 아님).
+ * 학생은 자료 탭의 타원형 「AI 카메라가 지금 분석한 ○○」 블록으로만 값을 읽고,
+ * 자신이 만든 「○○값」 변수에 저장합니다. 부모 화면이 지금 분석 중인 학생의 값을 보냅니다.
+ */
+const nepalPrivateTelemetry = {
+  reflect:{value:22,source:'실습 시험실 AI 카메라'},
+  temp:{value:32.4,source:'실습 시험실 AI 카메라'},
+  touch:{value:1,source:'실습 시험실 AI 카메라'},
+  gaze:{value:3,source:'실습 시험실 AI 카메라'}
+};
+const nepalTestValues = {reflect:null, temp:null, touch:null, gaze:null};
+const AIG_SENSOR_ORDER=['reflect','temp','touch','gaze'];
+const AIG_SENSORS=Object.freeze({
+  reflect:{label:'반사광',name:'렌즈 반사광',valueVar:'반사광값',flagVar:'반사광의심',unit:'',min:0,max:100},
+  temp:{label:'온도',name:'안경테 온도',valueVar:'온도값',flagVar:'온도의심',unit:'°C',min:29,max:43},
+  touch:{label:'터치',name:'안경다리 터치',valueVar:'터치값',flagVar:'터치의심',unit:'회/분',min:0,max:10},
+  gaze:{label:'시선',name:'시선 고정 시간',valueVar:'시선값',flagVar:'시선의심',unit:'초',min:0,max:15}
+});
+const AIG_VALUE_VARS=AIG_SENSOR_ORDER.map(k=>AIG_SENSORS[k].valueVar);
+const AIG_FLAG_VARS=AIG_SENSOR_ORDER.map(k=>AIG_SENSORS[k].flagVar);
+let nepalChecking=false;
+let nepalAlarmProbe=null; // 검사 엔진만 설정합니다
+let nepalLastAlarmAt=0;
+function nepalAlarmCommand(){
+  if(nepalAlarmProbe){
+    const probe=nepalAlarmProbe;
+    // 이전 검사 상황의 요청은 무시: 지금 상황의 값·의심 판단·개수가 모두 맞을 때만 인정
+    if(AIG_SENSOR_ORDER.every((key,i)=>numericMatches(readVar(AIG_VALUE_VARS[i]),probe.readings[key])) &&
+      AIG_FLAG_VARS.every((name,i)=>numericMatches(readVar(name),probe.bits[i])) &&
+      numericMatches(readVar('의심개수'),probe.count)){
+      probe.fired=true;
+    }
+  }else if(!nepalChecking && nepalIsRunning() && Date.now()-nepalLastAlarmAt>1200){
+    nepalLastAlarmAt=Date.now();
+    notify('AIG_ENTRY_REQUEST');
+  }
+}
+function nepalIsRunning(){return window.Entry?.engine?.state==='run'}
+function nepalSensorValue(sensor){
+  const probe=nepalTestValues[sensor];
+  const reading=probe===null?nepalPrivateTelemetry[sensor]?.value:probe;
+  return Number.isFinite(Number(reading))?Number(reading):0;
+}
+const nepalReporterDefs=[
+  ['aig_live_reflect','AI 카메라가 지금 분석한 렌즈 반사광','reflect'],
+  ['aig_live_temp','AI 카메라가 지금 분석한 안경테 온도','temp'],
+  ['aig_live_touch','AI 카메라가 지금 분석한 안경다리 터치','touch'],
+  ['aig_live_gaze','AI 카메라가 지금 분석한 시선 고정 시간','gaze']
+];
+const AIG_REPORTER_OF=Object.fromEntries(nepalReporterDefs.map(([id,,key])=>[key,id]));
+function installNepalSensorReporters(E){
+  if(!window.EntryStatic || typeof EntryStatic.getAllBlocks!=='function'){
+    throw Error('EntryStatic 블록 메뉴를 찾을 수 없습니다.');
+  }
+  if(!E.block)E.block={};
+  for(const [id,label,sensor] of nepalReporterDefs){
+    if(window.Lang && Lang.template)Lang.template[id]='%1';
+    E.block[id]={
+      color:EntryStatic.colorSet?.block?.default?.VARIABLE || '#C25B9A',
+      outerLine:EntryStatic.colorSet?.block?.darken?.VARIABLE || '#9D467D',
+      skeleton:'basic_string_field',
+      // template이 없으면 타원 안에 글자가 보이지 않습니다(점 세 개로 보임).
+      template:'%1',
+      statements:[],
+      params:[{type:'Text',text:label,color:'#ffffff'}],
+      events:{},
+      def:{params:[null],type:id},
+      class:'variable',isNotFor:[],
+      func:function(){return nepalSensorValue(sensor)},
+      syntax:{js:[],py:['aig_'+sensor+'()']}
+    };
+  }
+  // 진짜 순차 명령 블록: 학생이 만든 조건 안에 넣어 실행합니다.
+  if(window.Lang?.template)Lang.template.aig_request_proctor='🚨 감독관에게 확인 요청';
+  E.block.aig_request_proctor={
+    color:'#E53C4B',outerLine:'#B62232',fontColor:'#FFFFFF',
+    skeleton:'basic',template:'🚨 감독관에게 확인 요청',
+    statements:[],params:[],events:{},
+    def:{type:'aig_request_proctor'},class:'start',isNotFor:[],
+    func:function(){nepalAlarmCommand()}
+  };
+  const original=EntryStatic.getAllBlocks;
+  if(!original.__nepalSensorWrapped){
+    const wrapped=function(...args){
+      const menus=original.apply(this,args);
+      if(Array.isArray(menus)){
+        const cat=menus.find(m=>m.category==='variable');
+        if(cat && Array.isArray(cat.blocks)){
+          const lessonDataBlocks=new Set(['variableAddButton','listAddButton',
+            'get_variable','set_variable','change_variable',
+            'value_of_index_from_list','add_value_to_list',
+            'remove_value_from_list','change_value_list_index']);
+          cat.blocks=cat.blocks.filter(id=>lessonDataBlocks.has(id)||nepalReporterDefs.some(([sensorId])=>sensorId===id));
+          let insertAt=cat.blocks.indexOf('listAddButton')+1;
+          for(const [id] of nepalReporterDefs){
+            if(!cat.blocks.includes(id))cat.blocks.splice(insertAt++,0,id);
+          }
+        }
+        const start=menus.find(m=>m.category==='start');
+        if(start && Array.isArray(start.blocks) && !start.blocks.includes('aig_request_proctor')){
+          const position=start.blocks.indexOf('when_run_button_click');
+          start.blocks.splice(position>=0?position+1:start.blocks.length,0,'aig_request_proctor');
+        }
+      }
+      return menus;
+    };
+    wrapped.__nepalSensorWrapped=true;
+    EntryStatic.getAllBlocks=wrapped;
+  }
+  if(Array.isArray(EntryStatic.variableBlockList)){
+    for(const [id] of nepalReporterDefs){
+      if(!EntryStatic.variableBlockList.includes(id))EntryStatic.variableBlockList.push(id);
+    }
+  }
+}
+/* v2.0 — Rebuild the ACTUAL EntryJS BlockMenu category data.
+ * EntryStatic.getAllBlocks() is only a blueprint; changing that blueprint does
+ * NOT rebuild an already-constructed Entry.BlockMenu. Previous v1.4 reported
+ * 3/3 registered even when the menu contained zero usable rendered threads.
+ * EntryJS src/playground/block_menu.ts provides setCategoryData(), which clears
+ * category views, builds block threads, and redraws the menu. Prefer that API.
+ */
+const nepalBlockMenuLog=[];
+function reportNepalBlockMenu(E){
+  let menu=[];
+  try{menu=EntryStatic.getAllBlocks()}catch(err){nepalBlockMenuLog.push('getAllBlocks 예외: '+String(err))}
+  const cat=Array.isArray(menu)?menu.find(item=>item.category==='variable'):null;
+  const ids=nepalReporterDefs.map(item=>item[0]);
+  const definitions=ids.filter(id=>Boolean(E?.block?.[id]));
+  const menuIds=ids.filter(id=>Boolean(cat?.blocks?.includes(id)));
+  const actual=E?.playground?.blockMenu;
+  const cachedCat=Array.isArray(actual?._categoryData)?actual._categoryData.find(c=>c.category==='variable'):null;
+  const categoryIds=ids.filter(id=>Boolean(cachedCat?.blocks?.includes(id)));
+  const threadIds=ids.filter(id=>{
+    try {return Boolean(actual?.getThreadByBlockKey?.(id))}
+    catch (err){nepalBlockMenuLog.push('스레드 검사 '+id+': '+String(err));return false}
+  });
+  const svg=document.querySelector('#entryWorkspaceBlockMenu');
+  const text=svg?.textContent||'';
+  const visualLabels=nepalReporterDefs.filter(([,label])=>text.includes(label)).map(([id])=>id);
+  return {
+    definitions,menuIds,categoryIds,threadIds,visualLabels,expected:ids,categoryFound:!!cat,
+    setCategoryData:typeof actual?.setCategoryData,
+    addCategoryData:typeof actual?.addCategoryData,
+    selectMenu:typeof actual?.selectMenu,
+    setBlockMenu:typeof E?.playground?.setBlockMenu,
+    activeMenu:actual?.lastSelector||'(알 수 없음)',
+    editorReady:!!window.__entryReady
+  };
+}
+function updateNepalBlockStatus(E){
+  const info=reportNepalBlockMenu(E);
+  // Never label it 3/3 merely because the blueprint mentions three block IDs.
+  // A thread may exist but render as an empty oval. Count visible SVG labels.
+  const count=info.visualLabels.length;
+  const total=nepalReporterDefs.length;
+  document.getElementById('nepal-block-inspector').textContent=
+    count===total ? `🧩 센서 블록 표시 ${total}/${total}` : `⚠ 센서 블록 표시 ${count}/${total}`;
+  return info;
+}
+function refreshNepalBlockMenu(E,source='manual'){
+  installNepalSensorReporters(E);
+  const info=reportNepalBlockMenu(E);
+  if(info.definitions.length!==nepalReporterDefs.length || info.menuIds.length!==nepalReporterDefs.length){
+    throw new Error('센서 블록 정의/목록 누락: '+JSON.stringify(info));
+  }
+  const pg=E?.playground;
+  const bm=pg?.blockMenu;
+  if(!bm){throw Error('Entry.playground.blockMenu를 찾지 못했습니다. 오브젝트 선택 후 다시 시도하세요.');}
+  const catalog=EntryStatic.getAllBlocks().map(item=>({...item, blocks:[...(item.blocks||[])]}));
+  if(!catalog.find(item=>item.category==='start')?.blocks?.includes('aig_request_proctor'))
+    throw Error('「시작」 탭의 빨간 감독관 확인 요청 블록 등록에 실패했습니다.');
+  if(typeof bm.setCategoryData==='function'){
+    // This actually creates Entry BlockMenu threads and SVG category views.
+    bm.setCategoryData(catalog);
+    nepalBlockMenuLog.push(source+': blockMenu.setCategoryData() 완료');
+  }else if(typeof bm.addCategoryData==='function'){
+    for(const [id] of nepalReporterDefs)bm.addCategoryData('variable',id);
+    bm.addCategoryData('start','aig_request_proctor');
+    bm.setMenu?.();
+    nepalBlockMenuLog.push(source+': blockMenu.addCategoryData() 3종 호출');
+  }else if(typeof pg?.setBlockMenu==='function'){
+    pg.setBlockMenu();
+    nepalBlockMenuLog.push(source+': 구버전 playground.setBlockMenu() 사용');
+  }else{
+    throw Error('엔트리 블록 메뉴 재생성 API가 없습니다.');
+  }
+  // Reopen the DATA category. Updating catalog alone leaves the old selection
+  // rendering cached, which is the reason the screenshot still showed old items.
+  if(typeof bm.selectMenu==='function')bm.selectMenu('variable',true);
+  const actual=updateNepalBlockStatus(E);
+  if(!bm.getThreadByBlockKey?.('aig_request_proctor')){
+    nepalBlockMenuLog.push(source+': 빨간 감독관 확인 요청 블록 스레드 생성 여부를 확인해 주세요.');
+  }
+  if(actual.threadIds.length!==nepalReporterDefs.length){
+    nepalBlockMenuLog.push(source+': 생성된 블록 스레드 '+actual.threadIds.length+'/'+nepalReporterDefs.length);
+    console.warn('[AIG] 센서 블록 실제 스레드 누락', actual);
+  }
+  return actual;
+}
+function renderNepalBlockMenuDiagnostic(){
+  const E=window.Entry;
+  const info=reportNepalBlockMenu(E);
+  const names=nepalReporterDefs.map(([id,label])=>`${label} (${id})`);
+  document.getElementById('nepal-block-diagnostic').textContent=[
+    '버전: AI안경 v1.0',
+    'EntryJS 준비: '+(window.__entryReady?'예':'아니요'),
+    '블록 정의: '+info.definitions.length+'/'+nepalReporterDefs.length,
+    '정적 목록: '+info.menuIds.length+'/'+nepalReporterDefs.length,
+    '실제 메뉴 데이터: '+info.categoryIds.length+'/'+nepalReporterDefs.length,
+    '실제 블록 스레드: '+info.threadIds.length+'/'+nepalReporterDefs.length,
+    '현재 화면 SVG 문구: '+info.visualLabels.length+'/'+nepalReporterDefs.length,
+    '선택된 카테고리: '+info.activeMenu,
+    'setCategoryData API: '+info.setCategoryData,
+    'addCategoryData API: '+info.addCategoryData,
+    'selectMenu API: '+info.selectMenu,
+    '등록 대상:',...names,
+    '최근 메뉴 처리:',...nepalBlockMenuLog.slice(-12)
+  ].join('\n');
+  document.getElementById('nepal-block-panel').style.display='block';
+}
+document.getElementById('nepal-block-inspector').addEventListener('click',renderNepalBlockMenuDiagnostic);
+document.getElementById('nepal-block-close').addEventListener('click',()=>{
+  document.getElementById('nepal-block-panel').style.display='none';
+});
+document.getElementById('nepal-block-refresh').addEventListener('click',()=>{
+  try{refreshNepalBlockMenu(window.Entry,'사용자 재시도')}
+  catch(err){nepalBlockMenuLog.push('사용자 재시도 오류: '+String(err));console.error(err)}
+  renderNepalBlockMenuDiagnostic();
+});
+function removeOldTeacherSeeds(E){ /* AI안경 편집기에는 정리할 예전 교사용 변수가 없습니다. */ }
+
+function getVar(name){return window.Entry?.variableContainer?.getVariableByName(name,false)}
+function getList(name){return window.Entry?.variableContainer?.getListByName(name,false)}
+function readVar(name){const v=getVar(name);if(!v)return null;try{return v.getValue()}catch(e){return v.value_}}
+function setVar(name,value){const v=getVar(name);if(!v)throw new Error('학생이 만든 변수 '+name+'가 없습니다.');v.setValue(value)}
+function readList(name){const l=getList(name);if(!l)return null;return l.getArray().map(v=>v && typeof v==='object' && 'data' in v?v.data:v)}
+function clearList(name){const l=getList(name);if(!l)throw new Error('학생이 만든 리스트 '+name+'가 없습니다.');l.getArray().splice(0)}
+function saveProject(){return window.Entry.exportProject()}
+function codeHasTypes(types){const p=saveProject();const scripts=JSON.stringify((p.objects||[]).map(o=>o.script||''));return types.every(t=>scripts.includes('"'+t+'"')||scripts.includes(t))}
+function numericMatches(actual,expected){return actual!=='' && actual!==null && actual!==undefined && Number.isFinite(Number(actual)) && Math.abs(Number(actual)-expected)<1e-5}
+function resetTestReadings(){for(const key of Object.keys(nepalTestValues))nepalTestValues[key]=null}
+async function stopCode(){
+  const engine=window.Entry?.engine;
+  if(!engine)return;
+  // IMPORTANT: engine.stop() stops EntryJS's timer without transitioning to
+  // the stopped state. Subsequent toggleRun calls do not fire start scripts.
+  if(engine.state!=='stop' && typeof engine.toggleStop==='function'){
+    await engine.toggleStop();
+    for(let n=0;n<20 && engine.state!=='stop';n++)await wait(50);
+  }
+}
+async function startCode(){
+  const engine=window.Entry?.engine;
+  if(!engine || typeof engine.toggleRun!=='function')throw Error('엔트리 실행 엔진을 찾을 수 없습니다.');
+  await stopCode();
+  engine.toggleRun();
+  if(engine.state!=='run')throw Error('엔트리가 실행 상태로 전환되지 않았습니다.');
+}
+async function waitForValues(checker,timeout=2500){
+  const started=Date.now();
+  do{
+    if(checker())return true;
+    await wait(70);
+  }while(Date.now()-started<timeout);
+  return checker();
+}
+/* 미션 03·04는 실습용 고정 기준(교육용 가상값)을 씁니다:
+ *   반사광 60 이상 · 온도 36°C 이상 · 터치 5회/분 이상 · 시선 7초 이상 → 의심 1
+ * SEMI FINAL·리스트 미션·FINAL은 학생이 엔트리 코드에 직접 쓴 기준을 실행 결과로 찾아냅니다.
+ */
+const AIG_PRACTICE=Object.freeze({reflect:60,temp:36,touch:5,gaze:7});
+function hasConditionBlocks(){
+ return codeHasTypes(['boolean_basic_operator']) &&
+   (codeHasTypes(['if_else']) || codeHasTypes(['_if']));
+}
+const fmtVal=(key,v)=>Number(v).toFixed(key==='reflect'?0:1)+AIG_SENSORS[key].unit;
+async function checkReflectVariable(){
+ if(!getVar('반사광값'))return {ok:false,details:['자료 탭에서 「반사광값」 변수를 직접 만들어 주세요.']};
+ if(!codeHasTypes(['set_variable','aig_live_reflect']))return {ok:false,details:['AI 카메라의 반사광 분석값이 「반사광값」 변수로 전달되는 부분을 찾지 못했습니다.']};
+ const value=Math.round(nepalSensorValue('reflect')*10)/10;let passed=false,verified=null;const details=[];
+ try{
+  await stopCode();nepalTestValues.reflect=value;
+  setVar('반사광값','');await startCode();
+  passed=await waitForValues(()=>numericMatches(readVar('반사광값'),value),1800);
+  if(passed)verified=Number(readVar('반사광값'));
+  details.push(`반사광 분석값 ${value} → 반사광값 ${readVar('반사광값')} ${passed?'✓':'✗'}`);
+ }finally{await stopCode();resetTestReadings();}
+ if(passed)details.push('분석값을 변수에 한 번 저장했습니다! 그런데 AI 카메라는 0.5초마다 새 값을 보냅니다.');
+ return {ok:passed,details,verifiedValue:passed?verified:null};
+}
+async function checkContinuousReflect(){
+ if(!getVar('반사광값'))return {ok:false,details:['먼저 「반사광값」 변수를 만들어 주세요.']};
+ if(!liveSensorsAssignedInsideForever(['reflect']))return {ok:false,details:[
+   realTimeSensorHint(['reflect']),
+   '분석 대상 학생이 바뀌어도 변수가 계속 바뀌는지 살펴보세요.'
+ ]};
+ const samples=[18,64,35,82,47];
+ const details=[];let ok=true,verified=null;
+ try{
+   await stopCode();setVar('반사광값','');nepalTestValues.reflect=samples[0];await startCode();
+   for(let i=0;i<samples.length;i++){
+     nepalTestValues.reflect=samples[i];
+     const good=await waitForValues(()=>numericMatches(readVar('반사광값'),samples[i]),3200);
+     details.push(`반사광 ${samples[i]} → 반사광값 ${readVar('반사광값')} ${good?'✓':'✗'}`);
+     if(good)verified=Number(readVar('반사광값'));
+     if(!good){ok=false;details.push('AI 카메라의 분석값이 달라졌는데 「반사광값」이 새 값으로 바뀌지 않았습니다.');break}
+   }
+ }finally{await stopCode();resetTestReadings()}
+ if(ok)details.push('실시간 분석값을 계속 반사광값에 저장했습니다! 이제 의심 여부를 판단해 봅시다.');
+ return {ok,details,verifiedValue:ok?verified:null};
+}
+/* 실시간 분석값 저장은 「계속 반복하기」 안에서 이루어져야 합니다(실제 블록 구조 검사). */
+function liveSensorsAssignedInsideForever(sensorKeys){
+ const obj=saveProject();
+ function normalise(node){if(typeof node==='string'){try{return JSON.parse(node)}catch(_){return null}}return node}
+ function find(node,predicate){
+   node=normalise(node);
+   if(!node||typeof node!=='object')return false;
+   if(Array.isArray(node))return node.some(n=>find(n,predicate));
+   if(predicate(node))return true;
+   return Object.values(node).some(n=>find(n,predicate));
+ }
+ const scripts=(obj.objects||[]).map(o=>normalise(o.script));
+ return sensorKeys.every(key=>scripts.some(script=>find(script,node=>{
+   if(node.type!=='repeat_inf'||!node.statements)return false;
+   return find(node.statements,n=>n.type==='set_variable' &&
+      find(n.params||[],param=>param.type===AIG_REPORTER_OF[key]));
+ })));
+}
+function realTimeSensorHint(keys){
+ return `「계속 반복하기」 안에서 ${keys.map(k=>'「'+AIG_SENSORS[k].valueVar+'」').join('·')}에 AI 카메라의 실시간 분석값을 다시 저장하도록 배치해 주세요. 반복문 밖에서 한 번 저장하는 것으로는 통과할 수 없습니다.`;
+}
+/* 프로그램을 다시 시작하지 않고 분석값만 바꿔 가며, 같은 실행 안에서 값·판단이 따라오는지 검사 */
+async function testContinuousRiskScenarios(scenarios,expectedForScenario,label){
+ const details=[];let ok=true;
+ try{
+   await stopCode();
+   Object.assign(nepalTestValues,scenarios[0]);
+   await startCode();
+   for(let i=0;i<scenarios.length;i++){
+     const sample=scenarios[i];Object.assign(nepalTestValues,sample);
+     const expected=expectedForScenario(sample);
+     const passed=await waitForValues(()=>Object.entries(expected).every(([k,v])=>numericMatches(readVar(k),v)),3200);
+     details.push(`${label} ${i+1}/${scenarios.length}: `+Object.entries(sample).map(([k,v])=>AIG_SENSORS[k].label+' '+v).join(' / ')+
+       ' → '+Object.keys(expected).map(k=>k+'='+readVar(k)).join(', ')+(passed?' ✓':' ✗'));
+     if(!passed){
+       ok=false;
+       const names=Object.keys(expected).filter(name=>!numericMatches(readVar(name),expected[name]));
+       const measurements=names.filter(name=>name.endsWith('값'));
+       const flags=names.filter(name=>name.endsWith('의심'));
+       const issue=measurements.length?
+         `「${measurements.join('」·「')}」에 저장된 값이 AI 카메라의 분석값과 다릅니다. 분석값마다 알맞은 블록을 읽는지 확인해 보세요.`:
+         flags.length?`「${flags.join('」·「')}」의 의심 판단(0 또는 1)이 분석값과 맞지 않습니다. 기준값과 딱 같은 값일 때도 올바르게 판단하는지 확인해 보세요.`:
+         '분석값이 바뀐 뒤에도 일부 결과가 제때 바뀌지 않았습니다. 분석값과 의심 판단이 계속 바뀌는지 확인해 보세요.';
+       details.push(issue);
+       return {ok:false,details,studentFeedback:issue,failedStep:i+1};
+     }
+   }
+ }finally{await stopCode();resetTestReadings()}
+ return {ok,details};
+}
+function mission2HasConditionalInsideForeverLoop(){
+ const data=saveProject();
+ function normalise(node){if(typeof node==='string'){try{return JSON.parse(node)}catch(_){return null}}return node}
+ function hasIf(node){
+  node=normalise(node);
+  if(!node||typeof node!=='object')return false;
+  if(Array.isArray(node))return node.some(hasIf);
+  if(node.type==='_if'||node.type==='if_else')return true;
+  return Object.values(node).some(hasIf);
+ }
+ function walk(node){
+  node=normalise(node);
+  if(!node||typeof node!=='object')return false;
+  if(Array.isArray(node))return node.some(walk);
+  if(node.type==='repeat_inf' && hasIf(node.statements))return true;
+  return Object.values(node).some(walk);
+ }
+ return (data.objects||[]).some(object=>walk(object.script));
+}
+async function checkReflectRisk(){
+ for(const n of ['반사광값','반사광의심']){
+  if(!getVar(n))return {ok:false,details:[`「${n}」 변수를 만들어 주세요.`]};
+ }
+ if(!codeHasTypes(['set_variable','aig_live_reflect'])||!hasConditionBlocks()){
+  return {ok:false,details:['반사광 분석값을 읽고 「반사광의심」을 판단하는 조건문을 만들어 주세요.']};
+ }
+ if(!liveSensorsAssignedInsideForever(['reflect']))return {ok:false,details:[realTimeSensorHint(['reflect'])]};
+ if(!mission2HasConditionalInsideForeverLoop()){
+  return {ok:false,details:['분석값이 바뀔 때마다 의심 여부를 다시 판단하는 흐름이 보이지 않습니다.']};
+ }
+ const samples=[22,75,59.9,60,88,41];
+ const details=[];let allPassed=true;
+ try{
+  await stopCode();setVar('반사광값','');setVar('반사광의심','');
+  nepalTestValues.reflect=samples[0];
+  await startCode();
+  for(let i=0;i<samples.length;i++){
+   const v=samples[i],expected=Number(v>=AIG_PRACTICE.reflect);
+   nepalTestValues.reflect=v;
+   const passed=await waitForValues(()=>numericMatches(readVar('반사광값'),v)&&numericMatches(readVar('반사광의심'),expected),3200);
+   const ov=readVar('반사광값'),of=readVar('반사광의심');
+   details.push(`${i+1}차 반사광 ${v} → 기대 의심 ${expected} / 반사광값 ${ov===''?'미저장':ov} · 반사광의심 ${of===''?'미저장':of} ${passed?'✓':'✗'}`);
+   if(!passed){
+    allPassed=false;
+    details.push(numericMatches(ov,v)?'분석값 저장은 맞지만 「반사광의심」의 결과가 기준과 다릅니다.':'분석값이 바뀌었는데 「반사광값」이 그 변화를 따라가지 못했습니다.');
+    break;
+   }
+  }
+ }finally{await stopCode();resetTestReadings();}
+ if(allPassed)details.push('반사광 분석값이 바뀔 때마다 의심 여부를 정확하게 판단했습니다!');
+ return {ok:allPassed,details};
+}
+async function checkOtherRisk(){
+ const vars=['온도값','터치값','시선값','온도의심','터치의심','시선의심'];
+ for(const n of vars)if(!getVar(n))return {ok:false,details:[`「${n}」 변수를 찾지 못했습니다.`]};
+ if(!codeHasTypes(['set_variable','aig_live_temp','aig_live_touch','aig_live_gaze'])||!hasConditionBlocks())
+   return {ok:false,details:['미션 03의 조건문을 응용해 온도·터치·시선 분석값을 저장하고 의심 여부를 각각 판단하세요.']};
+ if(!liveSensorsAssignedInsideForever(AIG_SENSOR_ORDER))
+   return {ok:false,details:[realTimeSensorHint(AIG_SENSOR_ORDER)]};
+ const cases=[
+  {reflect:30,temp:33,touch:2,gaze:3},
+  {reflect:30,temp:37.4,touch:2,gaze:3},
+  {reflect:30,temp:33,touch:6.5,gaze:3},
+  {reflect:30,temp:33,touch:2,gaze:9.5},
+  {reflect:30,temp:36,touch:5,gaze:7},
+  {reflect:30,temp:35.9,touch:4.9,gaze:6.9},
+  {reflect:30,temp:39.2,touch:8,gaze:12}
+ ];
+ const result=await testContinuousRiskScenarios(cases,v=>({
+  '반사광값':v.reflect,'반사광의심':Number(v.reflect>=AIG_PRACTICE.reflect),
+  '온도값':v.temp,'터치값':v.touch,'시선값':v.gaze,
+  '온도의심':Number(v.temp>=AIG_PRACTICE.temp),
+  '터치의심':Number(v.touch>=AIG_PRACTICE.touch),
+  '시선의심':Number(v.gaze>=AIG_PRACTICE.gaze)
+ }),'온도·터치·시선 연속 판단');
+ if(result.ok)result.details.push('온도 36°C 이상, 터치 5회/분 이상, 시선 7초 이상을 정확히 판단했습니다.');
+ return result;
+}
+/* SEMI FINAL · 리스트 미션 · FINAL
+ * 학생 코드를 실제로 실행하며 0.1 단위로 분석값을 바꿔 4개 센서의 경계값과 비교 방향을 찾고,
+ * 모든 의심 신호 조합에서 「감독관에게 확인 요청」이 「의심개수 ≥ N」일 때만 실행되는지 검증합니다.
+ * 기준값이 측정 범위를 넘으면(어떤 값이어도 의심 0) 그 센서는 '사용 안 함'으로 봅니다.
+ */
+async function checkChosenAlarmN(requireList=false){
+ const keys=AIG_SENSOR_ORDER,labels=keys.map(k=>AIG_SENSORS[k].label);
+ const required=[...AIG_VALUE_VARS,...AIG_FLAG_VARS,'의심개수','N',...(requireList?['반복번호']:[])];
+ for(const name of required)if(!getVar(name))return {ok:false,details:[
+   name==='N'||name==='의심개수'?'「N」과 「의심개수」는 확인 요청 기준을 판단할 때 꼭 필요한 변수입니다. 현재 「'+name+'」를 찾지 못했습니다.':
+   `「${name}」 변수가 없습니다. 필요한 변수 이름을 확인해 주세요.`
+ ]};
+ if(requireList&&!getList('의심목록'))return {ok:false,details:['이번 미션에서는 「의심목록」 리스트를 만들고 의심 신호 4개를 저장해 주세요.']};
+ if(!codeHasTypes(['aig_request_proctor']))return {ok:false,details:[
+   '조건에 따라 실행되어야 할 빨간색 「감독관에게 확인 요청」 블록을 찾지 못했습니다.'
+ ]};
+ if(!liveSensorsAssignedInsideForever(keys))return {ok:false,details:[realTimeSensorHint(keys)]};
+ if(requireList&&(!codeHasTypes(['value_of_index_from_list','change_variable']) || !codeHasTypes(['repeat_basic'])))
+   return {ok:false,details:['리스트에 들어 있는 의심 신호를 차례대로 살펴보고 개수를 세는 과정이 아직 완성되지 않았습니다.']};
+ const tickRange=Object.fromEntries(keys.map(k=>[k,[Math.round(AIG_SENSORS[k].min*10),Math.round(AIG_SENSORS[k].max*10)]]));
+ const lows=Object.fromEntries(keys.map(k=>[k,AIG_SENSORS[k].min]));
+ const highs=Object.fromEntries(keys.map(k=>[k,AIG_SENSORS[k].max]));
+ const details=[];
+ async function probe(readings){
+   Object.assign(nepalTestValues,readings);
+   const ready=await waitForValues(()=>keys.every((key,i)=>numericMatches(readVar(AIG_VALUE_VARS[i]),nepalTestValues[key])),5000);
+   if(!ready)throw Error('실시간 분석값이 계속 바뀌지 않습니다. 「계속 반복하기」 안의 분석값 저장을 확인하세요.');
+   await wait(260);
+   const values=AIG_FLAG_VARS.map(name=>Number(readVar(name)));
+   if(values.some((val,i)=>readVar(AIG_FLAG_VARS[i])==='' || !Number.isFinite(val) || (val!==0&&val!==1)))
+     throw Error('4개 의심 신호(반사광의심·온도의심·터치의심·시선의심)는 각각 0 또는 1이 되도록 작성해야 합니다.');
+   return values;
+ }
+ let ruleInfo=[],studentSelectedN=null,observations=Array(16).fill(null);
+ const mismatch=[];
+ try{
+   await stopCode();
+   Object.assign(nepalTestValues,lows);
+   for(const name of required)if(getVar(name))setVar(name,'');
+   await startCode();
+   if(!await waitForValues(()=>Number.isInteger(Number(readVar('N')))&&readVar('N')!==''&&Number(readVar('N'))>=1&&Number(readVar('N'))<=4,2400))
+     throw Error('「N」에 저장된 확인 요청 기준 개수를 확인하지 못했습니다. 1~4의 숫자인지 확인해 보세요.');
+   studentSelectedN=Number(readVar('N'));
+   const a=await probe(lows),b=await probe(highs);
+   const state=keys.map((key,i)=>{
+     if(a[i]===b[i]){
+       if(a[i]===1)throw Error(labels[i]+' 분석값이 얼마이든 항상 의심(1)으로 판단합니다. 비교 기준을 확인하세요.');
+       return {sensor:key,label:labels[i],enabled:false};
+     }
+     return {sensor:key,label:labels[i],enabled:true,op:a[i]===0?'ge':'le',
+       lo:tickRange[key][0],hi:tickRange[key][1],start:a[i],end:b[i]};
+   });
+   if(!state.some(s=>s.enabled))throw Error('4개 분석값 모두 의심 신호가 한 번도 1이 되지 않습니다. 의심 기준을 측정 범위 안에서 정해 주세요.');
+   for(let iteration=0;iteration<12;iteration++){
+     const active=state.filter(rule=>rule.enabled&&rule.hi-rule.lo>1);
+     if(!active.length)break;
+     const mid={};
+     state.forEach(rule=>{
+       if(!rule.enabled){mid[rule.sensor]=AIG_SENSORS[rule.sensor].min;return}
+       rule.mid=Math.floor((rule.lo+rule.hi)/2);
+       mid[rule.sensor]=rule.mid/10;
+     });
+     const risk=await probe(mid);
+     state.forEach((rule,i)=>{
+       if(!rule.enabled||rule.hi-rule.lo<=1)return;
+       if(risk[i]===rule.start)rule.lo=rule.mid;
+       else if(risk[i]===rule.end)rule.hi=rule.mid;
+     });
+   }
+   ruleInfo=state.map(rule=>rule.enabled?{sensor:rule.sensor,label:rule.label,enabled:true,op:rule.op,
+     th:(rule.op==='ge'?rule.hi:rule.lo)/10}:{sensor:rule.sensor,label:rule.label,enabled:false});
+   // 각 센서를 따로따로 경계 양쪽 값으로 바꿔 보며 일정한 기준인지, 서로 엇갈려 연결되지 않았는지 확인
+   const safe={},danger={};
+   ruleInfo.forEach(rule=>{
+     const s=AIG_SENSORS[rule.sensor];
+     if(!rule.enabled){safe[rule.sensor]=danger[rule.sensor]=s.min;return}
+     const delta=Math.max(0.5,(s.max-s.min)*0.08);
+     const clip=v=>Math.round(Math.min(s.max,Math.max(s.min,v))*10)/10;
+     safe[rule.sensor]=clip(rule.op==='ge'?rule.th-delta:rule.th+delta);
+     danger[rule.sensor]=clip(rule.op==='ge'?rule.th+delta:rule.th-delta);
+   });
+   const safeBits=await probe(safe),dangerBits=await probe(danger);
+   if(safeBits.some(x=>x!==0)||dangerBits.some((x,i)=>x!==Number(ruleInfo[i].enabled)))
+     throw Error('의심 판단이 일정한 기준으로 계산되지 않았습니다. 분석값마다 독립적인 비교 조건을 작성해 주세요.');
+   for(let mask=0;mask<16;mask++){
+     const bits=keys.map((_,i)=>(mask>>i)&1);
+     if(bits.some((bit,i)=>bit&&!ruleInfo[i].enabled))continue; // 사용 안 하는 센서는 1이 될 수 없음
+     const synthetic={};ruleInfo.forEach((rule,i)=>synthetic[rule.sensor]=bits[i]?danger[rule.sensor]:safe[rule.sensor]);
+     Object.assign(nepalTestValues,synthetic);
+     const count=bits.reduce((acc,bit)=>acc+bit,0);
+     const alarmCase={readings:synthetic,bits,count,fired:false};
+     nepalAlarmProbe=alarmCase;
+     const stable=await waitForValues(()=>{
+       const list=requireList?(readList('의심목록')||[]):[];
+       return keys.every((key,i)=>numericMatches(readVar(AIG_VALUE_VARS[i]),synthetic[key])) &&
+         (!requireList||(list.length===4&&list.every((v,i)=>numericMatches(v,bits[i])))) &&
+         AIG_FLAG_VARS.every((name,i)=>numericMatches(readVar(name),bits[i])) &&
+         numericMatches(readVar('의심개수'),count) &&
+         Number.isInteger(Number(readVar('N'))) && Number(readVar('N'))>=1 && Number(readVar('N'))<=4;
+     },4500);
+     if(!stable){
+       nepalAlarmProbe=null;
+       const list=readList('의심목록');
+       details.push(requireList?
+         (list&&list.length!==4?`「의심목록」에 항목이 ${list.length}개 있습니다. 항상 4칸만 있도록 기존 칸의 값을 바꾸거나 비우고 다시 넣으세요.`:
+           '의심 신호가 바뀌어도 리스트·의심개수 중 일부가 그 변화와 일치하지 않습니다.'):
+         '4개 의심 신호와 「의심개수」 중 일부가 서로 맞지 않습니다.');
+       return {ok:false,details};
+     }
+     const declaredN=Number(readVar('N'));
+     if(count>=declaredN)await waitForValues(()=>alarmCase.fired,900);
+     else await wait(200);
+     nepalAlarmProbe=null;
+     observations[mask]=Number(alarmCase.fired);
+     if(observations[mask]!==Number(count>=declaredN))mismatch.push({count,expected:Number(count>=declaredN),got:observations[mask]});
+   }
+ }catch(error){
+   return {ok:false,details:['확인 요청 알고리즘 검사: '+String(error.message||error)]};
+ }finally{nepalAlarmProbe=null;await stopCode();resetTestReadings()}
+ if(mismatch.length){
+   const m=mismatch[0];
+   return {ok:false,details:[
+     `의심 신호가 「N」개 이상인 상황과 그렇지 않은 상황에서 빨간 「감독관에게 확인 요청」 블록의 실행 여부가 일치하지 않았습니다. (예: 의심개수 ${m.count} · N ${studentSelectedN} → ${m.expected?'요청해야 함':'요청하면 안 됨'})`,
+     '의심개수와 N을 비교하는 조건을 다시 확인해 보세요.'
+   ]};
+ }
+ const used=ruleInfo.filter(r=>r.enabled).length;
+ const rules=Object.fromEntries(ruleInfo.map(({sensor,enabled,op,th})=>[sensor,enabled?{enabled:true,op,th}:{enabled:false}]));
+ return {ok:true,threshold:studentSelectedN,alarmTable:observations,rules,details:[
+   requireList?'리스트·반복문으로 4개 의심 신호를 정상 처리했습니다.':'4개 의심 신호를 종합했습니다.',
+   '학생이 작성한 엔트리 코드를 실제로 실행해 각 분석값의 경계값과 비교 방향을 찾았습니다.',
+   ...ruleInfo.map(r=>r.enabled?`${r.label} ${fmtVal(r.sensor,r.th)} ${r.op==='ge'?'이상':'이하'} → 의심`:`${r.label}: 사용 안 함(측정 범위에서 의심 0)`),
+   `감독관 확인 요청 기준: 의심 신호 ${studentSelectedN}개 이상 · 모든 의심 조합 검증 완료`,
+   ...(studentSelectedN>used?[`⚠ N(${studentSelectedN})이 사용하는 센서 수(${used})보다 커서 확인 요청이 한 번도 실행되지 않습니다.`]:[])
+ ]};
+}
+// 실시간 분석값 블록은 같은 분석값의 「○○값」 변수에 저장할 때만 쓸 수 있습니다.
+function validateSensorReporterPlacement(project=saveProject()){
+  const reporterToVariable=Object.fromEntries(nepalReporterDefs.map(([id,,key])=>[id,AIG_SENSORS[key].valueVar]));
+  const expectedNames=new Set(Object.values(reporterToVariable));
+  const namesById=new Map();
+  for(const variable of project?.variables||[]){
+    if(!variable||typeof variable!=='object')continue;
+    const id=variable.id??variable.id_;
+    if(id!=null&&variable.name)namesById.set(String(id),String(variable.name));
+  }
+  const invalid=new Set();
+  function normalise(value){
+    if(typeof value!=='string')return value;
+    const s=value.trim();
+    if(!s.startsWith('{')&&!s.startsWith('['))return value;
+    try{return JSON.parse(s)}catch(_){return value}
+  }
+  function selectedVariableName(raw){
+    const value=normalise(raw);
+    if(value==null)return null;
+    if(typeof value==='string'||typeof value==='number'){
+      const id=String(value);
+      return namesById.get(id)||(expectedNames.has(id)?id:null);
+    }
+    if(Array.isArray(value))return value.length===1?selectedVariableName(value[0]):null;
+    if(typeof value==='object'){
+      if(value.type==='get_variable')return selectedVariableName(value.params?.[0]);
+      for(const field of [value.id,value.id_,value.variableId,value.value,value.params?.[0]]){
+        if(typeof field==='string'||typeof field==='number'){
+          const resolved=selectedVariableName(field);
+          if(resolved)return resolved;
+        }
+      }
+    }
+    return null;
+  }
+  function visit(raw,parent=null,paramIndex=-1){
+    const node=normalise(raw);
+    if(Array.isArray(node)){
+      for(const child of node)visit(child,node.length===1?parent:null,node.length===1?paramIndex:-1);
+      return;
+    }
+    if(!node||typeof node!=='object')return;
+    if(Object.prototype.hasOwnProperty.call(reporterToVariable,node.type)){
+      const name=reporterToVariable[node.type];
+      if(!(parent?.type==='set_variable'&&paramIndex===1&&
+           selectedVariableName(parent.params?.[0])===name))invalid.add(name);
+      return;
+    }
+    if(Array.isArray(node.params))node.params.forEach((child,index)=>visit(child,node,index));
+    if(node.statements)visit(node.statements);
+    if(node.next)visit(node.next);
+  }
+  function isExecutableStack(stack){
+    if(!Array.isArray(stack)||!stack.length)return false;
+    const first=normalise(stack[0]);
+    const type=typeof first?.type==='string'?first.type:'';
+    return type.startsWith('when_')||type==='mouse_clicked';
+  }
+  for(const object of project?.objects||[]){
+    const script=normalise(object?.script);
+    if(Array.isArray(script)&&script.every(Array.isArray)){
+      for(const stack of script)if(isExecutableStack(stack))visit(stack);
+    }else if(script){visit(script)}
+  }
+  if(!invalid.size)return null;
+  return {ok:false,details:[
+    '분석값 블록의 사용 위치를 확인하세요: '+[...invalid].map(n=>'「'+n+'」').join('·'),
+    '「AI 카메라가 지금 분석한 ○○」 블록은 같은 분석값의 「○○값」 변수에 직접 저장할 때만 사용할 수 있습니다.',
+    '조건문의 비교에는 분석값 블록 대신 「자료」에서 만든 「○○값」 변수 블록을 넣으세요.'
+  ]};
+}
+async function check(mission){
+ if(!window.__entryReady)throw Error('엔트리 편집기 준비가 아직 끝나지 않았습니다.');
+ // 미션 04는 분석값 블록을 자유롭게 써도 됩니다(실행 결과 검사가 기준).
+ if(mission>=2 && mission<=6 && mission!==3){
+   const misuse=validateSensorReporterPlacement();
+   if(misuse)return misuse;
+ }
+ switch(mission){
+ case 0:return checkReflectVariable();
+ case 1:return checkContinuousReflect();
+ case 2:return checkReflectRisk();
+ case 3:return checkOtherRisk();
+ case 4:return checkChosenAlarmN(false); // SEMI FINAL: 리스트 없이, 100개 시험실 평가
+ case 5:return checkChosenAlarmN(true);  // 미션 06: 리스트만 검사
+ case 6:return checkChosenAlarmN(true);  // FINAL: 리스트 + 100개 시험실 평가
+ default:return {ok:false,details:['등록되지 않은 미션입니다.']};
+ }
+}
+/* v1.4: Asset-path bridge for EntryJS hosted under a GitHub Pages sub-path.
+ * EntryJS uses BOTH /images/* and /lib/entry-js/images/* regardless of libDir.
+ * Do not change mission logic or substitute mock block icons.
+ * Restrict rewrites to EntryJS's own images; students' external images untouched.
+ */
+const AIG_ASSET_RESCUE = (() => {
+  // Six official EntryJS start-event SVG icons (entrylabs/entryjs, Apache-2.0).
+const embeddedEntryStartIcons = {
+    'start_icon_play.svg':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMCIgaGVpZ2h0PSIzMCIgdmlld0JveD0iMCAwIDMwIDMwIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjE1IiBjeT0iMTUiIHI9IjE0LjUiIGZpbGw9IiNGRkYiIGZpbGwtcnVsZT0ibm9uemVybyIgc3Ryb2tlPSIjRjJGMkYyIi8+PHBhdGggZmlsbD0iIzAwQjQwMCIgZD0iTTExIDkuNjd2MTAuNjZhMSAxIDAgMCAwIDEuNTM5Ljg0M2w4LjMzOS01LjMzYTEgMSAwIDAgMCAwLTEuNjg2bC04LjM0LTUuMzNBMSAxIDAgMCAwIDExIDkuNjd6Ii8+PC9nPjwvc3ZnPg==',
+    'start_icon_mouse.svg':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMCIgaGVpZ2h0PSIzMCIgdmlld0JveD0iMCAwIDMwIDMwIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjE1IiBjeT0iMTUiIHI9IjE0LjUiIGZpbGw9IiNGRkYiIGZpbGwtcnVsZT0ibm9uemVybyIgc3Ryb2tlPSIjRjJGMkYyIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOSA2KSI+PHJlY3Qgd2lkdGg9IjEyIiBoZWlnaHQ9IjE3IiBmaWxsPSIjMDBCNDAwIiByeD0iNS41Ii8+PHJlY3Qgd2lkdGg9IjIiIGhlaWdodD0iNCIgeD0iNSIgeT0iMyIgZmlsbD0iI0ZGRiIgZmlsbC1ydWxlPSJub256ZXJvIiByeD0iMSIvPjwvZz48L2c+PC9zdmc+',
+    'start_icon_keyboard.svg':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMCIgaGVpZ2h0PSIzMCIgdmlld0JveD0iMCAwIDMwIDMwIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjE1IiBjeT0iMTUiIHI9IjE0LjUiIGZpbGw9IiNGRkYiIGZpbGwtcnVsZT0ibm9uemVybyIgc3Ryb2tlPSIjRjJGMkYyIi8+PHBhdGggZmlsbD0iIzAwQjQwMCIgZD0iTTEwIDEwaDEyLjVhMS41IDEuNSAwIDAgMSAxLjUgMS41djlhMS41IDEuNSAwIDAgMS0xLjUgMS41aC0xNUExLjUgMS41IDAgMCAxIDYgMjAuNXYtOUExLjUgMS41IDAgMCAxIDcuNSAxMEg5VjcuNUEyLjUgMi41IDAgMCAxIDExLjUgNWg2QTEuNSAxLjUgMCAwIDAgMTkgMy41di0yaDF2MkEyLjUgMi41IDAgMCAxIDE3LjUgNmgtNkExLjUgMS41IDAgMCAwIDEwIDcuNVYxMHoiLz48cGF0aCBmaWxsPSIjRkZGIiBmaWxsLXJ1bGU9Im5vbnplcm8iIGQ9Ik05IDE0YTEgMSAwIDEgMSAwLTIgMSAxIDAgMCAxIDAgMnptNCAwYTEgMSAwIDEgMSAwLTIgMSAxIDAgMCAxIDAgMnptMiAzYTEgMSAwIDEgMSAwLTIgMSAxIDAgMCAxIDAgMnptNCAwYTEgMSAwIDEgMSAwLTIgMSAxIDAgMCAxIDAgMnptLTggMGExIDEgMCAxIDEgMC0yIDEgMSAwIDAgMSAwIDJ6bTYtM2ExIDEgMCAxIDEgMC0yIDEgMSAwIDAgMSAwIDJ6bTQgMGExIDEgMCAxIDEgMC0yIDEgMSAwIDAgMSAwIDJ6TTkuNSAxOWgxMWEuNS41IDAgMSAxIDAgMWgtMTFhLjUuNSAwIDEgMSAwLTF6Ii8+PHBhdGggZmlsbD0iI0ZGRiIgZmlsbC1ydWxlPSJub256ZXJvIiBzdHJva2U9IiNGMkYyRjIiIGQ9Ik0xNSAyOS41YzguMDA4IDAgMTQuNS02LjQ5MiAxNC41LTE0LjVTMjMuMDA4LjUgMTUgLjUuNSA2Ljk5Mi41IDE1IDYuOTkyIDI5LjUgMTUgMjkuNXptMCAwQzYuOTkyIDI5LjUuNSAyMy4wMDguNSAxNVM2Ljk5Mi41IDE1IC41IDI5LjUgNi45OTIgMjkuNSAxNSAyMy4wMDggMjkuNSAxNSAyOS41eiIvPjwvZz48L3N2Zz4=',
+    'start_icon_scene.svg':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMCIgaGVpZ2h0PSIzMCIgdmlld0JveD0iMCAwIDMwIDMwIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGwtcnVsZT0ibm9uemVybyI+PGNpcmNsZSBjeD0iMTUiIGN5PSIxNSIgcj0iMTQuNSIgZmlsbD0iI0ZGRiIgc3Ryb2tlPSIjRjJGMkYyIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNi41IDUpIj48cmVjdCB3aWR0aD0iMTQuOTMzIiBoZWlnaHQ9IjkuNiIgeD0iMS4wNjciIHk9IjcuNDY3IiBmaWxsPSIjMDBCNDAwIiByeD0iMSIvPjxnIHRyYW5zZm9ybT0icm90YXRlKC0xNSAxNi43MzggMS4yODIpIj48cmVjdCB3aWR0aD0iMTQuOTMzIiBoZWlnaHQ9IjMuMiIgZmlsbD0iIzAwQjQwMCIgcng9Ii41Ii8+PHBhdGggZmlsbD0iI0ZGRiIgZD0iTTIuMTMzIDBoMi4xMzRMMi4xMzMgMy4ySDBMMi4xMzMgMHptNS4zMzQgMEg5LjZMNy40NjcgMy4ySDUuMzMzTDcuNDY3IDB6TTEyLjggMGgyLjEzM0wxMi44IDMuMmgtMi4xMzNMMTIuOCAweiIvPjwvZz48cGF0aCBmaWxsPSIjRkZGIiBkPSJNMy43IDkuNmg0LjMzM2EuNS41IDAgMCAxIC41LjV2LjA2N2EuNS41IDAgMCAxLS41LjVIMy43YS41LjUgMCAwIDEtLjUtLjVWMTAuMWEuNS41IDAgMCAxIC41LS41em0wIDIuMTMzaDguNmEuNS41IDAgMCAxIC41LjV2LjA2N2EuNS41IDAgMCAxLS41LjVIMy43YS41LjUgMCAwIDEtLjUtLjV2LS4wNjdhLjUuNSAwIDAgMSAuNS0uNXptMCAyLjEzNGg5LjY2N2EuNS41IDAgMCAxIC41LjV2LjA2NmEuNS41IDAgMCAxLS41LjVIMy43YS41LjUgMCAwIDEtLjUtLjV2LS4wNjZhLjUuNSAwIDAgMSAuNS0uNXoiLz48L2c+PC9nPjwvZz48L3N2Zz4=',
+    'start_icon_signal.svg':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMCIgaGVpZ2h0PSIzMCIgdmlld0JveD0iMCAwIDMwIDMwIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGwtcnVsZT0ibm9uemVybyI+PGNpcmNsZSBjeD0iMTUiIGN5PSIxNSIgcj0iMTQuNSIgZmlsbD0iI0ZGRiIgc3Ryb2tlPSIjRjJGMkYyIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNiAxLjUpIj48cGF0aCBmaWxsPSIjMDBCNDAwIiBzdHJva2U9IiMwMEI0MDAiIGQ9Ik04LjQ4OCAxMi42NThINi45ODVsLTIuOTYzIDguMzk1aDcuNDNsLTIuOTY0LTguMzk1eiIvPjxnIGZpbGw9IiMwMEI0MDAiPjxwYXRoIHN0cm9rZT0iI0ZGRiIgZD0iTTE2LjMwMSAxNC45NjdBNy40NTMgNy40NTMgMCAwIDEgNS43ODUgNC40NWwxMC41MTYgMTAuNTE2eiIvPjxwYXRoIGQ9Ik0xNC4xNzMgNi4xNDRhLjUyNS41MjUgMCAwIDEgLjY4My42ODNsLTIuMjEgNS41MjZhLjUyNS41MjUgMCAwIDEtLjg2LjE3Nkw4LjQ3MiA5LjIxM2EuNTI1LjUyNSAwIDAgMSAuMTc2LS44NThsNS41MjYtMi4yMXptLTQuMzk3IDIuODlsMi4xOSAyLjE5IDEuNDYtMy42NS0zLjY1IDEuNDZ6Ii8+PC9nPjxjaXJjbGUgY3g9IjEzLjgxNiIgY3k9IjcuMTg0IiByPSIxLjE1OCIgZmlsbD0iI0ZGRiIgc3Ryb2tlPSIjMDBCNDAwIi8+PC9nPjwvZz48L2c+PC9zdmc+',
+    'start_icon.svg':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMiIgaGVpZ2h0PSIyMiIgdmlld0JveD0iMCAwIDIyIDIyIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjExIiBjeT0iMTEiIHI9IjExIiBmaWxsPSIjMDA5NDAwIi8+PHBhdGggZmlsbD0iIzNCQ0UzQiIgZD0iTTguMiAxNi4ySDlhLjguOCAwIDAgMSAwIDEuNkg1LjhhLjguOCAwIDEgMSAwLTEuNmguOFY1LjhhLjguOCAwIDEgMSAxLjYgMHYxMC40em0zLjYyMi00LjMxYy0uOTUyLjE5LTIuMDkuMTIzLTIuNjYtLjI2MUEuMzQuMzQgMCAwIDEgOSAxMS4zNDNWNi4wMWEuMzMzLjMzMyAwIDAgMSAuNTQyLS4yNmMuNTcxLjM4IDEuMzMxLjQ3MyAyLjI4LjI4MyAxLjQyOS0uMjg2IDIuNjgtMS4zMjggNS4wNjItLjI3OC4xMy4wNjUuMTE1LjE1NC4xMTUuMjU1djUuMzMzYzAgLjE4NC0uMTQ5LjMzNC0uMzMzLjMzNC0uMDkyIDAtLjIxNC0uMDY1LS4zNDQtLjExMy0yLjE5Ny0uNzgyLTMuMDcxLjAzOS00LjUuMzI1eiIvPjwvZz48L3N2Zz4='
+  };
+  const sources = [
+    'https://entry-cdn.pstatic.net/lib/entry-js/images/',
+    'https://playentry.org/lib/entry-js/images/',
+    'https://cdn.jsdelivr.net/gh/entrylabs/entryjs@develop/images/',
+    'https://raw.githubusercontent.com/entrylabs/entryjs/develop/images/'
+  ];
+  const elementState = new WeakMap();
+  const report = {redirected:0, recovered:0, embedded:0, exhausted:[], lastFailures:[]};
+  const queued = new Set();
+  const isTrustedHost = (host) => [location.hostname,'entry-cdn.pstatic.net','playentry.org',
+    'cdn.jsdelivr.net','raw.githubusercontent.com'].includes(host);
+  function parseAsset(uri) {
+    if (!uri || /^(data:|blob:|javascript:|#)/i.test(uri)) return null;
+    let url;try {url=new URL(uri,location.href)}catch(_){return null}
+    if (!isTrustedHost(url.hostname)) return null;
+    const match=url.pathname.match(/(?:^|\/)images\/([^?#]+\.(?:svg|png|jpg|jpeg|gif|webp))$/i);
+    if (!match) return null;
+    // Reject project uploads and unrelated CDN imagery.
+    if (/\/(?:uploads|projects|thumb|user|api)\//i.test(url.pathname)) return null;
+    return match[1];
+  }
+  function readAttr(el,attr){
+    return el.getAttribute(attr) || (attr==='href' ? el.getAttribute('xlink:href'):null);
+  }
+  function writeAttr(el,attr,url){
+    if (attr==='href' && el.hasAttribute('xlink:href')){
+      el.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',url);
+    }
+    el.setAttribute(attr,url);
+  }
+  function tryNext(el){
+    const st=elementState.get(el);
+    if(!st)return;
+    if(st.index >= st.candidates.length){
+      if (!st.exhausted){
+        st.exhausted=true;
+        report.exhausted.push(st.original);
+        report.lastFailures.push({original:st.original,filename:st.name});
+        if(report.lastFailures.length>12)report.lastFailures.shift();
+        updateUI();
+      }
+      return;
+    }
+    const next=st.candidates[st.index++];
+    st.current=next;
+    st.attempted.push(next);
+    writeAttr(el,st.attr,next);
+    report.redirected++;
+    updateUI();
+  }
+  function hookElement(el){
+    if(!el || el.nodeType!==1)return;
+    const name=el.localName?.toLowerCase();
+    if(name!=='img' && name!=='image')return;
+    const attr=name==='img'?'src':'href';
+    const current=readAttr(el,attr);
+    if(!current)return;
+    const old=elementState.get(el);
+    if(old && (old.current===current || old.original===current))return;
+    const nameInImages=parseAsset(current);
+    if(!nameInImages)return;
+    // The upstream build sometimes concatenates two absolute init paths: /libhttps://.../lib/entry-js/images/...
+    // Render these six frequently used event icons from the official source bundled with this HTML.
+    // This works even when the CDN is blocked and prevents dozens of repeated retries for the same SVG.
+    if(nameInImages.startsWith('block_icon/') && embeddedEntryStartIcons[nameInImages.slice('block_icon/'.length)]){
+      const bundled=embeddedEntryStartIcons[nameInImages.slice('block_icon/'.length)];
+      if(current !== bundled){
+        writeAttr(el,attr,bundled);
+        report.embedded++;
+        updateUI();
+      }
+      elementState.delete(el);  // data: URLs are final; do not run CDN fallbacks on them.
+      return;
+    }
+    const candidates=[...new Set(sources.map(prefix=>prefix+nameInImages))];
+    // Try to preserve a currently valid remote URL, and only reroute when it fails.
+    const exact=candidates.findIndex(u=>u===new URL(current,location.href).href);
+    const state={attr,original:current,name:nameInImages,index:0,candidates,attempted:[],current,exhausted:false};
+    elementState.set(el,state);
+    if(exact>=0){state.index=exact+1;state.attempted.push(current);}
+    else tryNext(el);
+    if(name==='img'){
+      // Already loaded images should not be modified further.
+      if(el.complete && el.naturalWidth>0)report.recovered++;
+    }
+  }
+  function scan(node){
+    if(!node || node.nodeType!==1)return;
+    hookElement(node);
+    node.querySelectorAll?.('img,svg image').forEach(hookElement);
+  }
+  let uiTimer=0;
+  function updateUI(){
+    clearTimeout(uiTimer);
+    uiTimer=setTimeout(()=>{
+      const label=document.getElementById('assets-status');
+      if(label){
+        label.textContent=report.exhausted.length?`이미지 일부 복구 실패 ${report.exhausted.length}개 · 상세 확인`:
+          report.embedded?`엔트리 시작 아이콘 ${report.embedded}개 복구 완료`:report.redirected?`이미지 리소스 자동 연결 중 · ${report.redirected}회 시도`:'이미지 리소스 경로 확인 중';
+        label.style.color=report.exhausted.length?'#a33926':'#396b32';
+      }
+    },160);
+  }
+  function install(){
+    // In capture phase, broken image events are available even when they do not bubble.
+    document.addEventListener('error',event=>{
+      const el=event.target;
+      if(!el || !['img','image'].includes(el.localName?.toLowerCase())) return;
+      if(!elementState.has(el))hookElement(el);
+      if(elementState.has(el))tryNext(el);
+    },true);
+    document.addEventListener('load',event=>{
+      const st=elementState.get(event.target);
+      if(st){report.recovered++;updateUI();}
+    },true);
+    const observer=new MutationObserver(records=>{
+      for(const r of records){
+        if(r.type==='attributes')hookElement(r.target);
+        else for(const n of r.addedNodes)scan(n);
+      }
+    });
+    observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','href','xlink:href']});
+    scan(document.body);
+    updateUI();
+  }
+  function diagnostic(){
+    return `AI안경 × ENTRY 이미지 진단 v1.2\n내장 아이콘 복구: ${report.embedded}건\nCDN 연결 시도: ${report.redirected}회\n이미지 로드 이벤트: ${report.recovered}회 (SVG 이미지에서는 감지되지 않을 수 있음)\n복구 실패: ${report.exhausted.length}건\n` +
+      report.lastFailures.map((o,i)=>`${i+1}. ${o.original} → ${o.filename}`).join('\n') +
+      '\n공식 CDN이 차단되었다면 이미지 파일을 저장소에 직접 설치해야 합니다.';
+  }
+  return {install,report,diagnostic};
+})();
+
+
+/* v1.0: Real EntryJS object integration.
+   EntryJS deliberately dispatches openSpriteManager; the host app must wire a popup.
+   This site hosts a small mission-specific picker, while blocks/objects execute in real EntryJS.
+*/
+const AIG_SPRITE_IMAGE = {"camera": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAACmElEQVR4Xu3dIVJbURhAYeiwigoECvaAqohGIBjWgECwDASCNTAVFdURVdlDUYiIboNOZQ0zV9zhvZzv05kkl+TMj/jn5ugIAAAAAAAAAAAAAAAAAAAAAABYiuPZb+T07Px99mvwefZvr9O/QzN9mfnksHQCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApA3vcYzu9jw+Paf/wIfu4f5u6IhL2x0yAUgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIO1kaafffLuc+pa2v3ZTn5+Pje6SjRrdNTIBSBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgbXG7QHZ1Dtvt9vfQAV82F0OPH2UCkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKRNvxdot/ObXIfs6vpm6Hiz7/kZZQKQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBEDa8ezTn56dv89+DdZj//Y6/Ts3wgQgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYC0Re1lLNHoLtPj0/PQMR7u74Yev7RdmrUzAUgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIG36b4SxLn8uN0P3OH3dbVe9T2YCkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRA2qr3OP4ZvbeHj9XuHTIBSBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgLXcv0NX1TeoD//nje+q8o0wA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIcy8Q/3EvEIT4F4g0AZAmANIEQJoASBMAaQIgTQCkCYA0AQAAAAAAAAAAAAAAAAAAAAAAALAIfwEr/za+hdeX2gAAAABJRU5ErkJggg==", "glasses": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAACGElEQVR4Xu3dIU4dURSAYR5pQtIVoCqqYCOtxlaxguqqChSaFVRh0bARUIiqrqAJCjQVLzlp5mUm//fpO8nMzfy55mTm6AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPjX7tPns9fJtvx+ftpN1sMhTd/n40PeHKyNAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGnjuZ7prIXZIf7H0u+bE4A0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANLGs0BT01mOmumslP3cb7qfTgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEj7sLan//bwuLZbGrn9cj5avzT7uZ8TgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0lY3CzT14/RldMn1n5PR+qWt7Ts/W9/PKScAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkbX4WaG2zPVPTf1otPTu09f2ccgKQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBEDa5meBpr5ffh1dcvPrfrS+5urvxeiRf368G61fmhOANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSdks//dLfsdm6tX0XaOum++kEIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAd94AyRw4gftOb/sAAAAASUVORK5CYII=", "proctor": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAADMklEQVR4Xu3doVIVYRiAYXRIJK6AYKJoJpgIjtHEeAEkAjbHZCA5NgkkroBkdAgkA1nLSQSugKIVx2bS+ZXVXd/nyTtnds/uO1/5ZndtDQAAAAAAAAAA+B/c+x8uYsSTh1u3I8fXnH++Tj0T92s3GH4kANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQNri9z7s9vxbS98dMgFIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBtvXb1Z+9e1S55yN6LN0PHL50JQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaYvfBRrd7Xm0fzzpDf90ejjp74+e/+j5rL5sDJ3/zcXJ0DfXNncPZvUuKhOANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSZrWX8TtGd1G4W3Pb7RllApAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQNrid4FGTb079PX1+9FTGrJx9Gzo+FFL3+0ZZQKQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBEBabhdo1NS7Q1Or7faMMgFIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBt8btA248Pb+d0By8/vJ30dHaevpz090etPh4v+hkyAUgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIG19blc/t90efm70fs1td8gEIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmAtNntAi3dxtXziS9ha+LfbzEBSBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgbXbfd7q5OJn0m187r1fpG/4rl0fbvzrkj2zuHszqmTMBSBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANJm9Y6Wv+HJ/tmk7x1auvPTvdQzYQKQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBEDaevrqJzD1Lo1dprtlApAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQFrqHTDfbT3YnvS9QNdXq0n/06Wf/9yYAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkPYNvRtOIzD5hWAAAAAASUVORK5CYII=", "paper": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAACiklEQVR4Xu3dIU4DURhG0UJQLAKBQjUsA8ViUSyDVFUhWAQWLAiaTJiXzJt7jm4aSrn5zZfhcAAAAAAAAAAAAPbgamsf4u7+4WtrPxN/+3g/b+5vaInrJS+GvREAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgbXM7jqVboNPpLf0Fru14fFz7LX/Z2nbIBSBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgLSb2qcfvXXZmqVbqaWvn/336QKQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBEBabgu0dOvCvrkApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQltsCzf4cm9FqWykXgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0nJboNrWhctcANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASMttgWZ/LpAt07pcANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASMttgWxp+MkFIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmAtNwW6PPpeegXfvv6MvT9Rz/XqLaVcgFIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiAttwWaXW2rM5oLQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAabkt0Ojn9jAXF4A0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANJyW6DR/2NrdrXnDrkApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQltsC1bYuXOYCkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRA2vRbIM/54T9cANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoAAAAAAAAAAAAAmN43dTMvq6jiqRoAAAAASUVORK5CYII="};
+const AIG_SPRITES = [
+ {key:'camera',label:'AI 카메라'},
+ {key:'glasses',label:'AI안경'},
+ {key:'proctor',label:'감독관'},
+ {key:'paper',label:'시험지'}
+];
+let nepalSpriteMode = 'object';
+const nepalChooser=document.getElementById('nepalSpriteChooser');
+const nepalMsg=document.getElementById('nepalSpriteMessage');
+function nepalObjectPicture(name, uri, dims={width:192,height:192}) {
+  // EntryJS's Picture schema accepts a concrete fileurl; filename alone would use
+  // /uploads at the publisher's web root, inaccessible at /nepal/.
+  return {
+    id:Entry.generateHash(12), name, label:{ko:name,en:name},
+    imageType: uri.startsWith('data:image/jpeg')?'jpg':'png', fileurl:uri,
+    dimension:{width:dims.width,height:dims.height}, trimmed:null
+  };
+}
+function nepalAddSprite(name,uri,dims){
+ const picture=nepalObjectPicture(name,uri,dims);
+ if(nepalSpriteMode==='picture' && typeof Entry.playground?.addPicture==='function'){
+   Entry.playground.addPicture(picture,true,true);
+ }else{
+   if(typeof Entry.container?.addObject!=='function')throw Error('Entry.container.addObject를 찾지 못했습니다.');
+   Entry.container.addObject({id:Entry.generateHash(12),name,objectType:'sprite',sprite:{name,pictures:[picture],sounds:[],category:{}}},0);
+ }
+}
+function nepalOpenChooser(mode='object'){
+ nepalSpriteMode=mode;
+ document.getElementById('nepalSpriteTitle').textContent=mode==='picture'?'모양 추가하기':'오브젝트 추가하기';
+ nepalMsg.textContent='';nepalChooser.hidden=false;
+ document.getElementById('nepalSpriteClose').focus();
+}
+function nepalCloseChooser(){nepalChooser.hidden=true;}
+function nepalWireObjectEvents(E){
+ if(typeof E.addEventListener!=='function'){
+   console.warn('[AIG] Entry.addEventListener is missing');return;
+ }
+ E.addEventListener('openSpriteManager',()=>nepalOpenChooser('object'));
+ E.addEventListener('openPictureManager',()=>nepalOpenChooser('picture'));
+ // The original EntryJS workspace also broadcasts other manager events;
+ // we do not impersonate the official cloud catalog. They are outside this lesson.
+}
+function nepalRepairStarter(E){
+ // EntryJS start-project's default EntryBot often points to unreachable /uploads.
+ // Give the existing default object a self-contained picture when supported.
+ if(Array.isArray(E.container?.objects_) && E.container.objects_.length>0 && typeof E.playground?.addPicture==='function'){
+   try{E.playground.addPicture(nepalObjectPicture('감독관',AIG_SPRITE_IMAGE.proctor),true,true)}
+   catch(err){console.warn('[AIG] 기본 오브젝트 모양 추가 생략:',err)}
+ }
+ // Add a real mission sprite through the public Entry.container.addObject API.
+ // This remains visible even if the starter EntryBot has a broken asset filename.
+ try{nepalAddSprite('AI 카메라',AIG_SPRITE_IMAGE.camera)}
+ catch(err){console.warn('[AIG] 센서 관측기 추가 실패:',err)}
+}
+function nepalInitPicker(){
+ const grid=document.getElementById('nepalSpriteGrid');
+ for(const item of AIG_SPRITES){
+  const button=document.createElement('button');button.type='button';button.className='npsprite';
+  const img=document.createElement('img');img.src=AIG_SPRITE_IMAGE[item.key];img.alt='';
+  const label=document.createElement('span');label.textContent=item.label;
+  button.append(img,label);button.addEventListener('click',()=>{
+    try{nepalAddSprite(item.label,AIG_SPRITE_IMAGE[item.key]);nepalCloseChooser()}
+    catch(err){nepalMsg.textContent='오브젝트 추가 실패: '+String(err?.message||err);console.error(err)}
+  });grid.appendChild(button);
+ }
+ document.getElementById('nepalSpriteClose').addEventListener('click',nepalCloseChooser);
+ nepalChooser.addEventListener('click',e=>{if(e.target===nepalChooser)nepalCloseChooser()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!nepalChooser.hidden)nepalCloseChooser()});
+ document.getElementById('nepalImageUpload').addEventListener('change',async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)){nepalMsg.textContent='PNG, JPG 또는 WEBP 이미지 파일을 선택하세요.';return;}
+  if(file.size>3*1024*1024){nepalMsg.textContent='이미지 크기는 3MB 이하여야 합니다.';return;}
+  try{
+    const uri=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('파일을 읽을 수 없습니다.'));reader.readAsDataURL(file)});
+    const dims=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve({width:img.naturalWidth,height:img.naturalHeight});img.onerror=()=>reject(Error('이미지를 열 수 없습니다.'));img.src=uri});
+    nepalAddSprite(file.name.replace(/\.[^.]+$/,''),uri,dims);nepalCloseChooser();
+  }catch(err){nepalMsg.textContent='이미지 추가 실패: '+err.message}finally{e.target.value=''}
+ });
+}
+nepalInitPicker();
+
+async function boot(){try{
+  primeLocalLibraries();
+  for(let i=0;i<deps.length;i++){await loadDependency(deps[i][0],deps[i][1],deps[i][2],i+1,deps.length);}
+  if(typeof window.Entry?.init!=='function')throw Error('EntryJS 로딩 후 초기화 함수를 찾지 못했습니다.');
+  const E=window.Entry;
+  installNepalSensorReporters(E);
+  statusEl.textContent='엔트리 실행 환경을 초기화하는 중…';
+  if(E.Event)E.creationChangedEvent=new E.Event(window);
+  E.init(document.getElementById('workspace'),{
+    type:'workspace',libDir:'https://entry-cdn.pstatic.net/lib',entryDir:'/entry-js',defaultDir:'https://playentry.org',soundDir:'https://playentry.org',
+    projectsaveable:true,variableEnable:true,listEnable:true,
+    hardwareEnable:false,textCodingEnable:false,expansionDisable:true,
+    fonts:[{name:'나눔고딕',family:'Nanum Gothic',url:'https://fonts.googleapis.com/earlyaccess/nanumgothic.css'}]
+  });
+  nepalWireObjectEvents(E);
+  try{window.createjs?.Sound?.setMute?.(true)}catch(_){}
+  await Promise.resolve(E.loadProject());await wait(750);
+  nepalRepairStarter(E);
+  removeOldTeacherSeeds(E);
+  // Refresh the EntryJS toolbox AFTER loadProject and starter objects have been prepared.
+  // The v1.3 version registered the reporters too early; they were absent from '자료'.
+  let blockMenuStatus;
+  try{blockMenuStatus=refreshNepalBlockMenu(E,'프로젝트 로드 후');}
+  catch(menuError){nepalBlockMenuLog.push('자동 메뉴 등록 오류: '+String(menuError));console.error('[AIG] 센서 블록 메뉴',menuError)}
+  // Do NOT pre-create any student variable: creating all three is the learning task.
+  window.__entryReady=true;
+  // EntryJS generates category codes asynchronously. Show successful status
+  // only if all three sensor labels actually appear in the SVG.
+  function verifyReporterRender(){
+    const shown=updateNepalBlockStatus(E).visualLabels.length;
+    statusEl.textContent=shown===nepalReporterDefs.length
+      ? '✅ 엔트리 준비 완료 · 자료 탭 AI 카메라 블록 4종 표시'
+      : `⚠ 엔트리 준비 완료 · 분석값 블록 화면 표시 ${shown}/${nepalReporterDefs.length}`;
+  }
+  [200,650,1300].forEach(ms=>setTimeout(verifyReporterRender,ms));
+  notify('ENTRY_READY');
+ }catch(e){console.error('[AIG ENTRY v1.0] 부팅 실패',e,executionErrors,bootNotes);fail(e.message||String(e));}}
+window.addEventListener('message',e=>{
+  if(e.source!==window.parent || e.origin!==location.origin)return;
+  if(e.data?.type!=='AIG_SENSOR_TELEMETRY')return;
+  const sensor=e.data.sensor;
+  if(!Object.prototype.hasOwnProperty.call(nepalPrivateTelemetry,sensor))return;
+  const v=Number(e.data.value);
+  if(Number.isFinite(v) && v>=0 && v<100000){
+    // Not stored in Entry.variableContainer: no variable dropdown access.
+    nepalPrivateTelemetry[sensor]={value:v,source:String(e.data.source||'센서 측정값')};
+    if(sensor==='reflect'){
+      const el=document.getElementById('nepal-sensor-preview');
+      if(el)el.textContent='📡 반사광 '+v.toFixed(0)+' · 읽기 전용';
+    }
+  }
+});
+// Mission 6 no longer imports sensor thresholds from the simulator.
+// The parent overlay is the source of truth for active/hidden developer state.
+// Never keep an EntryJS infinite-repeat script running behind the simulator.
+window.addEventListener('message',e=>{
+  if(e.source!==window.parent || e.origin!==location.origin)return;
+  if(e.data?.type==='AIG_DEV_RESUME'){
+    nepalDeveloperVisible=true;
+  }else if(e.data?.type==='AIG_DEV_PAUSE'){
+    nepalDeveloperVisible=false;
+    if(window.__entryReady && !nepalChecking){
+      Promise.resolve(stopCode()).catch(error=>console.warn('엔트리 일시정지:',error));
+    }
+  }
+});
+// Navigation from one mission to another must never leave the previous
+// mission's infinite-repeat code running. Acknowledge only after a real stop.
+window.addEventListener('message',async e=>{
+  if(e.source!==window.parent || e.origin!==location.origin)return;
+  if(e.data?.type!=='AIG_STOP_FOR_MISSION')return;
+  const token=e.data.token;
+  if(nepalChecking){
+    notify('ENTRY_MISSION_STOPPED',{token,ok:false,message:'실행 검사 중에는 미션을 바꿀 수 없습니다.'});
+    return;
+  }
+  try{
+    await stopCode();
+    resetTestReadings();
+    const engine=window.Entry?.engine;
+    if(engine && engine.state!=='stop')throw Error('엔트리 실행 엔진이 아직 정지 상태가 아닙니다.');
+    notify('ENTRY_MISSION_STOPPED',{token,ok:true});
+  }catch(error){
+    notify('ENTRY_MISSION_STOPPED',{token,ok:false,message:String(error.message||error)});
+  }
+});
+// Read-only comparison of the student variable and the privately measured value.
+let nepalDeveloperVisible=false;
+setInterval(()=>{
+ if(!window.__entryReady || !nepalDeveloperVisible || nepalChecking)return;
+ notify('ENTRY_VAR_SNAPSHOT',{
+   variables:Object.fromEntries(AIG_SENSOR_ORDER.map((k,i)=>[k,readVar(AIG_VALUE_VARS[i])])),
+   risks:Object.fromEntries(AIG_SENSOR_ORDER.map((k,i)=>[k,readVar(AIG_FLAG_VARS[i])])),
+   dangerCount:readVar('의심개수'),N:readVar('N'),
+   list:readList('의심목록'),
+   running:nepalIsRunning()
+ });
+},700);
+// Store small, frequent same-browser drafts independently of Firebase's slower
+// background uploads. On refresh the newer of cloud and local draft is restored.
+// Backup key is supplied ONLY after the authenticated parent has finished import.
+let nepalDraftKey=null,nepalLastDraft='',nepalDraftBusy=false;
+function nepalScriptBytes(project){
+ if(!project||!Array.isArray(project.objects))return 0;
+ let size=0;
+ const count=value=>{
+  if(value===null||value===undefined)return 0;
+  const x=typeof value==='string'?value:JSON.stringify(value);
+  return x&&x!=='[]'&&x!=='{}'&&x!=='null'?x.length:0;
+ };
+ for(const o of project.objects)size+=count(o?.script);
+ for(const f of project.functions||[])size+=count(f?.content);
+ return size;
+}
+function nepalLiveBlockCount(){
+ let total=0;
+ for(const object of window.Entry?.container?.objects_||[]){
+  try{const list=object?.script?.getBlockList?.(true);if(Array.isArray(list))total+=list.length}catch(_){}
+ }
+ return total;
+}
+// After loading a complete project, the default selected starter object can
+// otherwise show an empty script editor despite other objects holding code.
+// Select an object with ACTUAL blocks so learners see the restored work.
+function nepalFocusAuthoredObject(){
+ const E=window.Entry,objects=E?.container?.objects_||[];
+ let best=null,max=-1;
+ for(const object of objects){
+  try{
+   const count=object?.script?.getBlockList?.(true)?.length||0;
+   if(count>max){max=count;best=object}
+  }catch(_){}
+ }
+ if(best?.id&&max>0&&typeof E.container.selectObject==='function'){
+  E.container.selectObject(best.id,true);
+  return {selected:best.name||best.id,blocks:max,total:nepalLiveBlockCount()};
+ }
+ return {selected:null,blocks:0,total:nepalLiveBlockCount()};
+}
+function nepalWriteDraft(project){
+ if(!nepalDraftKey||!project||!Array.isArray(project.objects))return false;
+ try{
+  const payload=JSON.stringify(project);
+  if(payload.length>1250000||payload===nepalLastDraft)return false;
+  const older=JSON.parse(localStorage.getItem(nepalDraftKey)||'null');
+  const recoveryKey=nepalDraftKey+':recovery';
+  const recovery=JSON.parse(localStorage.getItem(recoveryKey)||'null');
+  const previousBytes=Math.max(nepalScriptBytes(older?.project),nepalScriptBytes(recovery?.project));
+  const nextBytes=nepalScriptBytes(project);
+  if(previousBytes>100&&previousBytes-nextBytes>=100&&nextBytes<previousBytes*.55){
+    console.warn('[AIG] 불완전한 내보내기로 코드 백업이 사라지는 것을 차단');
+    return false;
+  }
+  const snapshot={project,updatedAt:Date.now()};
+  localStorage.setItem(nepalDraftKey,JSON.stringify(snapshot));
+  nepalLastDraft=payload;
+  // Independent second copy: do not overwrite it with a smaller export.
+  if(nextBytes>nepalScriptBytes(recovery?.project)){
+    try{localStorage.setItem(recoveryKey,JSON.stringify(snapshot))}
+    catch(error){console.warn('[AIG] 추가 복구 사본 공간 부족',error)}
+  }
+  return true;
+ }catch(e){console.warn('[AIG] 임시 블록 저장 실패:',e);return false}
+}
+async function nepalBackupDraft(){
+ if(!nepalDraftKey||nepalDraftBusy||!window.__entryReady||nepalChecking)return;
+ nepalDraftBusy=true;
+ try{
+  const project=await Promise.resolve(window.Entry.exportProject());
+  if(nepalLiveBlockCount()>0 && nepalScriptBytes(project)===0){
+   console.warn('[AIG] 실제 엔트리 블록이 있는데 내보내기에 빠져 임시 저장을 보류합니다.');
+  }else nepalWriteDraft(project);
+ }catch(e){console.warn('[AIG] 자동 임시 저장 실패:',e)}
+ finally{nepalDraftBusy=false}
+}
+setInterval(nepalBackupDraft,3000);
+window.addEventListener('pagehide',()=>{
+ if(!nepalDraftKey||!window.__entryReady||nepalChecking)return;
+ try{
+  const project=window.Entry.exportProject();
+  if(project&&typeof project.then!=='function')nepalWriteDraft(project);
+ }catch(e){console.warn('[AIG] 페이지 종료시 임시 저장 실패:',e)}
+});
+// Export/import the complete EntryJS workspace for group-level auto backup.
+// Do not create a new project or clear students' blocks while exporting.
+window.addEventListener('message',async e=>{
+ if(e.source!==window.parent || e.origin!==location.origin)return;
+ const message=e.data||{};
+ if(message.type==='AIG_DRAFT_BACKUP_KEY'){
+  const key=message.key;
+  // Accept only this app's short namespaced key; never arbitrary storage keys.
+  if(typeof key==='string'&&key.startsWith('aiglass-entry-v1-backup:')&&key.length<300){
+   nepalDraftKey=key;
+   nepalLastDraft='';
+   nepalBackupDraft();
+  }
+ }
+ if(message.type==='AIG_EXPORT_PROJECT'){
+  try{
+   if(!window.__entryReady || nepalChecking)throw Error('검사 중이거나 엔트리 준비 전입니다.');
+   const project=await Promise.resolve(window.Entry.exportProject());
+   if(!project || !Array.isArray(project.objects))throw Error('유효한 엔트리 프로젝트가 아닙니다.');
+   const safe=JSON.parse(JSON.stringify(project));
+   const liveCount=nepalLiveBlockCount();
+   if(liveCount>0 && nepalScriptBytes(safe)===0)
+     throw Error('실제 작업 공간에 '+liveCount+'개 블록이 있지만 저장 파일에 코드가 포함되지 않았습니다. 덮어쓰기를 중단합니다.');
+   notify('ENTRY_PROJECT_EXPORTED',{token:message.token,project:safe});
+  }catch(error){notify('ENTRY_PROJECT_EXPORT_ERROR',{token:message.token,message:String(error.message||error)});}
+ }
+ if(message.type==='AIG_IMPORT_PROJECT'){
+  try{
+   if(!window.__entryReady || nepalChecking)throw Error('검사 중이거나 엔트리 준비 전입니다.');
+   const project=message.project;
+   if(!project || !Array.isArray(project.objects))throw Error('저장된 프로젝트 데이터가 잘못되었습니다.');
+   await stopCode();
+   // Critical: loadProject adds objects onto the existing project in some
+   // EntryJS versions. Clear the starter EntryBot project FIRST. Otherwise
+   // EntryJS may select a blank default object and hide saved student blocks.
+   if(typeof window.Entry.clearProject!=='function')
+     throw Error('엔트리 기존 프로젝트 초기화 API가 없어 안전하게 복원할 수 없습니다.');
+   await Promise.resolve(window.Entry.clearProject());
+   await Promise.resolve(window.Entry.loadProject(project));
+   // EntryJS constructs its toolbox asynchronously. Reinstall our custom
+   // read-only live sensors without resetting the restored student code.
+   installNepalSensorReporters(window.Entry);
+   await wait(600);
+   refreshNepalBlockMenu(window.Entry,'저장된 학급 프로젝트 복원 후');
+   const expectedBytes=nepalScriptBytes(project);
+   let view=nepalFocusAuthoredObject();
+   let restored=await Promise.resolve(window.Entry.exportProject());
+   let scriptBytes=nepalScriptBytes(restored);
+   // Busy classroom devices may finish generating EntryJS objects after loadProject.
+   // Verify in several short attempts rather than checking one arbitrary frame.
+   for(let attempt=0;expectedBytes>20&&
+       (scriptBytes<Math.max(20,expectedBytes*.55)||view.total===0)&&attempt<8;attempt++){
+     await wait(350);
+     view=nepalFocusAuthoredObject();
+     restored=await Promise.resolve(window.Entry.exportProject());
+     scriptBytes=nepalScriptBytes(restored);
+   }
+   if(expectedBytes>20&&(scriptBytes<Math.max(20,expectedBytes*.55)||view.total===0))
+     throw Error('기존에 작성한 블록이 실제 편집 작업 공간에 복원되지 않았습니다. 자동 저장을 중단합니다.');
+   console.info('[AIG 복원 검증]',{sourceScriptBytes:expectedBytes,restoredScriptBytes:scriptBytes,liveBlocks:view.total,selectedObject:view.selected});
+   notify('ENTRY_PROJECT_IMPORTED',{token:message.token,ok:true,scriptBytes,liveBlocks:view.total,selectedObject:view.selected});
+  }catch(error){notify('ENTRY_PROJECT_IMPORTED',{token:message.token,ok:false,message:String(error.message||error)});}
+ }
+});
+window.addEventListener('message',async e=>{
+ if(e.source!==window.parent || e.origin!==location.origin)return;
+ if(e.data?.type!=='AIG_TEST')return;
+ if(nepalChecking){notify('ENTRY_CHECK_RESULT',{ok:false,details:['이미 검사가 실행 중입니다. 잠시 기다려 주세요.']});return;}
+ nepalChecking=true;
+ try{const result=await check(Number(e.data.mission));notify('ENTRY_CHECK_RESULT',result)}
+ catch(error){notify('ENTRY_CHECK_RESULT',{ok:false,details:['엔트리 실행 또는 검사 오류: '+String(error.message||error),'브라우저 개발자 도구 콘솔을 확인해 주세요.']})}
+ finally{
+  nepalChecking=false;
+  if(!nepalDeveloperVisible && window.__entryReady){
+    try{await stopCode()}catch(err){console.warn('숨김 상태 엔트리 정지',err)}
+  }
+ }
+});
+document.getElementById('assets-status').addEventListener('click',()=>{document.getElementById('assets-report-text').textContent=AIG_ASSET_RESCUE.diagnostic();document.getElementById('assets-report').style.display='block';});
+document.getElementById('assets-status').addEventListener('keydown',(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click();}});
+document.getElementById('close-assets').addEventListener('click',()=>{document.getElementById('assets-report').style.display='none'});
+document.getElementById('copy-assets').addEventListener('click',()=>{navigator.clipboard.writeText(AIG_ASSET_RESCUE.diagnostic()).then(()=>{document.getElementById('copy-assets').textContent='복사 완료'})});
+AIG_ASSET_RESCUE.install();
+boot();
+</script></body></html>

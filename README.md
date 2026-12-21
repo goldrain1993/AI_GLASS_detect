@@ -6,8 +6,17 @@ AI안경 시험 부정행위를 소재로 한 중학교 정보 수업용 웹앱�
 - `aiglass_classroom.js` : 학교 Google 로그인(반·조·이름), 조별 형성평가 서버 기록, 현황판, 교사 관리
 - `aiglass_firebase_config.js` : Firebase 웹 앱 설정 — 네팔 홍수 연구소와 같은 프로젝트(nepal-entry-classroom)를 함께 사용
 - `firebase.rules.combined.json` : 네팔 규칙(`nepal-v27`, 변경 없음) + AI안경 규칙(`aiglass-v1`)을 합친 Realtime Database 보안 규칙. 한 데이터베이스에는 규칙 파일이 하나뿐이므로 반드시 이 합친 파일을 게시해야 네팔이 그대로 동작합니다.
+- `aiglass_entry_mode.js` : 엔트리 개발자 모드(머리말의 「🧩 엔트리 개발자 모드」) — 7단계 미션 패널, AI 카메라 실시간 분석 화면, SEMI FINAL·FINAL 시험실 100개 평가(형성평가와 다른 시험실 2001~2100, 횟수 제한 없음), 조별 코드 자동 저장(10초마다)
+- `aiglass_entry_editor.html` : 실제 EntryJS 편집기(네팔 홍수 연구소 편집기 엔진 기반) — 자료 탭 「AI 카메라가 지금 분석한 ○○」 블록 4종, 시작 탭 「🚨 감독관에게 확인 요청」 블록, 미션별 실행 검사
+- `lib/vendor/` : 엔트리 편집기가 쓰는 jQuery·CodeMirror 등 로컬 사본(네팔과 같은 파일)
 - `vendor/three/` : 3D 라이브러리 three.js r160 (MIT, 학교망에서 외부 CDN이 막혀도 동작하도록 저장소에 포함)
 
 GitHub Pages(https)에서 열어야 3D가 동작합니다. 파일을 더블클릭해 열면 브라우저 보안 정책 때문에 3D 라이브러리를 불러오지 못합니다.
+
+## 엔트리 개발자 모드 미션
+① 「반사광값」 저장 → ② 「계속 반복하기」로 계속 저장 → ③ 「반사광의심」 조건문(실습 기준 60 이상) → ④ 온도 36°C·터치 5회/분·시선 7초로 확장 → ⑤ SEMI FINAL(학생이 정한 기준 + 「의심개수」 ≥ 「N」 → 감독관에게 확인 요청, 시험실 100개 평가) → ⑥ 「의심목록」 리스트·반복문 → ⑦ FINAL(리스트 + 시험실 100개 평가)
+- 미션 04를 통과하면 SEMI FINAL과 미션 06을 모두 열 수 있고, FINAL은 미션 06을 통과해야 열립니다.
+- SEMI FINAL·FINAL은 학생 코드를 실제로 실행하며 각 분석값의 경계값·비교 방향과 N을 찾아낸 뒤, 그 판단으로 시험실 100개를 평가합니다. 측정 범위를 넘는 기준(예: 반사광 999 이상)은 「사용 안 함」으로 처리합니다.
+- 저장: 조 코드 `aiglass-v1/private/classes/c{반}/teams/g{조}/code`(조원·교사만 읽기), 미션 진행·최고 점수 `aiglass-v1/public/.../g{조}/dev`(현황판 표시). 교사 코드는 `aiglass-v1/private/teacherWork/{uid}/code`. 게스트는 이 브라우저에만 임시 저장.
 
 ※ 모든 수치는 교육용 가상 데이터입니다. 학생(조 로그인)의 형성평가 기록은 Firebase `aiglass-v1/public/classes/c{반}/teams/g{조}/eval`에 조 단위로 저장되고, 10회를 다 쓸 때마다 3분 대기를 보안 규칙이 서버 시각으로 검사합니다. 게스트·교사의 기록은 각 브라우저(localStorage)에만 남습니다.

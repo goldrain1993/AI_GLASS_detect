@@ -22,6 +22,8 @@ let fb=null,db=null,auth=null,user=null,initError='',teacherEmail='',schoolDomai
 let mode='none';          // none | guest | student | teacher
 let team=null,slot=null,members={};
 let evalData=null,evalRef=null,evalCb=null,serverOffset=0;
+let devData=null,devRef=null,devCb=null;   // 엔트리 개발자모드(미션 진행·SEMI/FINAL 최고 점수)
+const PRIV='aiglass-v1/private';
 let classCount=CLASS_COUNT;const groupCounts={};
 const listeners=new Set();
 const emit=()=>listeners.forEach(f=>{try{f()}catch(e){console.error(e)}});
@@ -108,10 +110,13 @@ function setTeam(c,g,s,mem){
   if(evalRef&&evalCb)evalRef.off('value',evalCb);
   evalRef=db.ref(teamPath(c,g)+'/eval'); evalData=null;
   evalCb=snap=>{evalData=snap.val();emit()}; evalRef.on('value',evalCb);
+  if(devRef&&devCb)devRef.off('value',devCb);
+  devRef=db.ref(teamPath(c,g)+'/dev'); devData=null;
+  devCb=snap=>{devData=snap.val();emit()}; devRef.on('value',devCb);
   db.ref(teamPath(c,g)+'/members').on('value',snap=>{members=snap.val()||{};emit()});
   emit();
 }
-function leaveLocal(){ if(evalRef&&evalCb)evalRef.off('value',evalCb); evalRef=null;evalCb=null;evalData=null; if(team&&db)db.ref(teamPath(team.c,team.g)+'/members').off(); team=null;slot=null;members={}; if(mode!=='guest')mode='none'; }
+function leaveLocal(){ if(evalRef&&evalCb)evalRef.off('value',evalCb); evalRef=null;evalCb=null;evalData=null; if(devRef&&devCb)devRef.off('value',devCb); devRef=null;devCb=null;devData=null; if(team&&db)db.ref(teamPath(team.c,team.g)+'/members').off(); team=null;slot=null;members={}; if(mode!=='guest')mode='none'; }
 async function logout(){
   if(mode==='guest'){mode='none';emit();return}
   try{localStorage.removeItem(rememberKey())}catch(_){}
@@ -145,6 +150,59 @@ async function recordEval(r){
   if(!tx.committed)throw Error('10회를 모두 써서 3분 대기 중입니다(조원이 방금 도전했을 수 있어요).');
 }
 
+/* ---------- 엔트리 개발자모드(조 단위 서버 기록) ----------
+ *  공개(현황판): aiglass-v1/public/.../g{조}/dev/{progress, semiBest, finalBest}
+ *  비공개(조원·교사만): aiglass-v1/private/classes/c{반}/teams/g{조}/code  — 엔트리 프로젝트
+ *  교사 본인 작업: aiglass-v1/private/teacherWork/{uid}/code
+ */
+const DEV_MISSIONS=7, MAX_PROJECT=1250000;
+const popcount=m=>{let n=0;for(let i=0;i<DEV_MISSIONS;i++)if(m&(1<<i))n++;return n};
+function devState(){
+  if(mode!=='student')return null;
+  const d=devData||{};
+  return {mask:Number(d.progress?.mask)||0,semiBest:d.semiBest||null,finalBest:d.finalBest||null};
+}
+async function saveDevProgress(mask){
+  if(mode!=='student'||!team)return false;
+  mask=Number(mask)|0; if(mask<0||mask>=(1<<DEV_MISSIONS))return false;
+  const ref=db.ref(teamPath(team.c,team.g)+'/dev/progress');
+  const tx=await ref.transaction(old=>{const prev=Number(old?.mask)||0,next=prev|mask;
+    if(old&&next===prev)return; return {mask:next,updatedAt:fb.database.ServerValue.TIMESTAMP};},()=>{},false);
+  return true;
+}
+// kind: 'semi' | 'final' — 더 높은 점수일 때만 기록(같은 점수는 먼저 받은 기록 유지)
+async function recordDevScore(kind,r){
+  if(mode!=='student'||!team)return {saved:false};
+  if(kind!=='semi'&&kind!=='final')throw Error('기록 종류 오류');
+  const entry={score:r.score,rank:r.rank,n:r.n,caught:r.stats.caught,missed:r.stats.missed,falseFlag:r.stats.falseFlag,
+    rule:String(r.ruleText||'').slice(0,1500),by:user.uid,at:fb.database.ServerValue.TIMESTAMP};
+  const ref=db.ref(teamPath(team.c,team.g)+'/dev/'+kind+'Best');
+  const tx=await ref.transaction(old=>{ if(old&&Number(old.score)>=r.score)return; return entry; },()=>{},false);
+  return {saved:tx.committed,best:tx.snapshot.val()};
+}
+function devCodePath(){
+  if(!db||!user)return null;
+  if(mode==='student'&&team)return `${PRIV}/classes/c${team.c}/teams/g${team.g}/code`;
+  if(mode==='teacher'&&isTeacher(user))return `${PRIV}/teacherWork/${user.uid}/code`;
+  return null;
+}
+function devScope(){ return mode==='student'&&team?`c${team.c}g${team.g}`:mode==='teacher'?'teacher':mode==='guest'?'guest':null; }
+async function loadDevCode(){
+  const p=devCodePath(); if(!p)return null;
+  const v=(await db.ref(p).once('value')).val();
+  if(!v||typeof v.payload!=='string')return null;
+  const project=JSON.parse(v.payload);
+  if(!project||!Array.isArray(project.objects))throw Error('서버에 저장된 엔트리 코드 형식이 올바르지 않습니다.');
+  return {project,updatedAt:Number(v.updatedAt)-serverOffset,bytes:v.payload.length};
+}
+async function saveDevCode(encoded){
+  const p=devCodePath(); if(!p)return false;
+  if(typeof encoded!=='string'||!encoded.length)throw Error('저장할 코드가 없습니다.');
+  if(encoded.length>MAX_PROJECT)throw Error('코드 용량이 1.25MB를 넘었습니다. 추가한 이미지를 줄여 주세요.');
+  await db.ref(p).set({payload:encoded,updatedAt:fb.database.ServerValue.TIMESTAMP,updatedBy:user.uid});
+  return true;
+}
+
 /* ---------- 현황판 ---------- */
 let boardRef=null,boardCb=null,schoolGold=null;
 const scoreOf=e=>e?.best?Number(e.best.score):null;
@@ -152,13 +210,14 @@ function entries(data,c){
   const out=[];
   for(let g=1;g<=(groupCounts[c]||GROUP_COUNT);g++){
     const d=data?.['g'+g]||{}, mem=d.members||{}, ev=d.eval||null;
-    out.push({c,g,mem,ev,score:scoreOf(ev),bestAt:Number(ev?.best?.at)||Infinity,count:Number(ev?.count)||0,
+    out.push({c,g,mem,ev,dev:d.dev||null,devPassed:popcount(Number(d.dev?.progress?.mask)||0),score:scoreOf(ev),bestAt:Number(ev?.best?.at)||Infinity,count:Number(ev?.count)||0,
       hasTeam:Object.values(mem).some(x=>x?.uid),mine:team?.c===c&&team?.g===g});
   }
   return out;
 }
 const rankCmp=(a,b)=>((b.score??-1)-(a.score??-1))||(a.bestAt-b.bestAt)||(a.c-b.c)||(a.g-b.g);
 const rankLabel=s=>s>=98?'LEGEND':s>=90?'S':s>=80?'A':s>=65?'B':s>=50?'C':'D';
+const devScoreHTML=b=>b&&Number.isFinite(Number(b.score))?`<b class="${b.rank==='LEGEND'?'cb-legend':''}">${esc(b.rank)}</b> ${Number(b.score)}점`:'<span class="muted">-</span>';
 function card(e,gold){
   const teacher=mode==='teacher';
   const names=memberKeys.slice(0,cap(e.c,e.g)).map((k,i)=>{const m=e.mem[k],label=m?.displayName||`${i+1}번 조원 미등록`;
@@ -169,7 +228,9 @@ function card(e,gold){
       <span class="cb-count" title="형성평가 도전 횟수">${e.count}회 도전</span></div>
     <div class="cb-names">${names}</div>
     <div class="cb-score">📈 형성평가 최고: ${e.score===null?'<span class="muted">미응시</span>':`<b class="${lbl==='LEGEND'?'cb-legend':''}">${lbl}</b> · ${e.score}점`}</div>
+    <div class="cb-score cb-dev">🧩 엔트리: 미션 ${e.devPassed}/7 · SEMI ${devScoreHTML(e.dev?.semiBest)} · FINAL ${devScoreHTML(e.dev?.finalBest)}</div>
     ${teacher&&e.count>0?`<button class="cb-reset" data-c="${e.c}" data-g="${e.g}">형성평가 초기화</button>`:''}
+    ${teacher&&e.dev?`<button class="cb-reset cb-devreset" data-c="${e.c}" data-g="${e.g}">엔트리 기록 초기화</button>`:''}
   </article>`;
 }
 async function refreshSchoolGold(){
@@ -206,7 +267,9 @@ function wireBoard(){
   $('cbAddGroup').addEventListener('click',()=>{ const c=Number($('cbClass').value), n=groupCounts[c]||GROUP_COUNT; if(n>=MAX_GROUP_COUNT||!confirm(c+'반에 '+(n+1)+'조를 추가할까요?'))return;
     teacherAction(async()=>{await db.ref(`${ROOT}/classes/c${c}/settings/groupCount`).set(n+1);groupCounts[c]=n+1;loadBoard()},c+'반 '+(n+1)+'조를 추가했습니다'); });
   $('cbGrid').addEventListener('click',e=>{
-    const del=e.target.closest('.cb-del'), reset=e.target.closest('.cb-reset');
+    const del=e.target.closest('.cb-del'), devReset=e.target.closest('.cb-devreset'), reset=devReset?null:e.target.closest('.cb-reset');
+    if(devReset){ const {c,g}=devReset.dataset; if(!confirm(`${c}반 ${g}조의 엔트리 개발자모드 기록(미션 진행·SEMI·FINAL 최고 점수)을 지울까요?\n학생이 만든 엔트리 코드는 지워지지 않습니다.`))return;
+      teacherAction(()=>db.ref(teamPath(c,g)+'/dev').remove(),`${c}반 ${g}조 엔트리 기록을 초기화했습니다`); return; }
     if(del){ const {c,g,s}=del.dataset; if(!confirm(`${c}반 ${g}조의 이 학생 등록을 삭제할까요?\n(형성평가 기록은 지워지지 않습니다)`))return;
       teacherAction(()=>db.ref(teamPath(c,g)+'/members/'+s).remove(),'등록을 삭제했습니다'); }
     if(reset){ const {c,g}=reset.dataset; if(!confirm(`${c}반 ${g}조의 형성평가 기록(최고 점수·사용 횟수·도전 기록)을 모두 지울까요?\n되돌릴 수 없습니다.`))return;
@@ -222,6 +285,7 @@ global.AIG_CLASS={
     memberNames:team?memberKeys.slice(0,cap(team.c,team.g)).map((k,i)=>members[k]?.displayName||`${i+1}번 미등록`):[],
     isStudentAccount:isStudent(user),isTeacherAccount:isTeacher(user),schoolDomain}),
   readClassCount,readGroupCount,cap,loginStudent,loginTeacher,enterGuest,logout,evalState,recordEval,openBoard,closeBoard,
+  devState,saveDevProgress,recordDevScore,loadDevCode,saveDevCode,devScope,
   EVAL_MAX,EVAL_COOLDOWN
 };
 })(window);
