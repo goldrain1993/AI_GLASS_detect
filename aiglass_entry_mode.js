@@ -23,6 +23,8 @@ const css=document.createElement('style');
 css.textContent=`
 #aigDevBtn{border-color:#3d7f5a;background:#12301f;color:#c8ffd9;font-weight:800}
 #aigDevBtn[hidden]{display:none}
+#aigTitleDevBtn{margin-left:8px;font-size:16px;padding:12px 22px;border:1px solid #3d7f5a;border-radius:10px;background:#12301f;color:#c8ffd9;font-weight:900;cursor:pointer}
+#aigTitleDevBtn:hover{background:#1a4430}
 #aigDevBtn:disabled{opacity:.45;cursor:not-allowed}
 body.aig-dev-open .app{display:none!important}
 #aig-dev{position:fixed;inset:0;z-index:150;background:#071019;color:#dbe7f3;display:none;flex-direction:column;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
@@ -154,6 +156,15 @@ const devBtn=document.createElement('button');
 devBtn.className='chip';devBtn.id='aigDevBtn';devBtn.textContent='🧩 엔트리 개발자 모드';devBtn.hidden=true;
 const boardBtn=$('boardBtn');
 if(boardBtn)boardBtn.before(devBtn);else document.querySelector('header')?.appendChild(devBtn);
+// 첫 화면: 「▶ 시뮬레이션 시작」 옆에서 바로 개발자 모드로 (로그인 전이면 로그인 창을 먼저 띄움)
+const beginBtn=$('beginBtn');
+const titleDevBtn=document.createElement('button');
+titleDevBtn.id='aigTitleDevBtn';titleDevBtn.type='button';titleDevBtn.textContent='🧩 엔트리 개발자 모드';
+if(beginBtn)beginBtn.after(titleDevBtn);
+titleDevBtn.addEventListener('click',()=>{
+  if(CLS&&info().mode==='none'&&typeof window.openLogin==='function')window.openLogin(()=>openDev());
+  else openDev();
+});
 
 const layer=document.createElement('section');layer.id='aig-dev';layer.setAttribute('aria-label','엔트리 개발자 모드');
 layer.innerHTML=`
