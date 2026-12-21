@@ -15,7 +15,7 @@ if(!D){console.warn('[AIG DEV] AIG_DATA가 없습니다.');return;}
 const KEYS=['reflect','temp','touch','gaze'];
 const SN={reflect:{label:'반사광',icon:'✨',unit:'',d:0},temp:{label:'온도',icon:'♨',unit:'°C',d:1},touch:{label:'터치',icon:'✋',unit:'회/분',d:1},gaze:{label:'시선',icon:'👀',unit:'초',d:1}};
 const DEV_SEEDS=Array.from({length:100},(_,i)=>2001+i);   // 형성평가(1001~1100)와 다른 시험실 100개
-const EDITOR_URL='./aiglass_entry_editor.html?v=1';
+const EDITOR_URL='./aiglass_entry_editor.html?v=2';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- 스타일 ---------- */

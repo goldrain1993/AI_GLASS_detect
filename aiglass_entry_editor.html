@@ -400,7 +400,7 @@ function updateNepalBlockStatus(E){
   const count=info.visualLabels.length;
   const total=nepalReporterDefs.length;
   document.getElementById('nepal-block-inspector').textContent=
-    count===total ? `🧩 센서 블록 표시 ${total}/${total}` : `⚠ 센서 블록 표시 ${count}/${total}`;
+    count===total ? `🧩 분석값 블록 ${total}/${total}` : `🧩 분석값 블록 점검`;
   return info;
 }
 function refreshNepalBlockMenu(E,source='manual'){
