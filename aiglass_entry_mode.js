@@ -146,7 +146,7 @@ const missions=[
   task:'4가지 분석값의 의심 기준을 직접 정해 엔트리 코드로 쓰고, 「의심개수」를 계산해 「N」개 이상(N=1~4)이면 「시작」 탭의 빨간 「감독관에게 확인 요청」 블록이 실행되게 하세요. 검사를 통과하면 시험실 100개(학생 2,400명)로 평가합니다.',
   example:'반사광 ○ 이상 · 온도 ○ 이상 · 터치 ○ 이상 · 시선 ○ 이상 → 의심개수 ≥ N이면 감독관 확인 요청'},
  {title:'리스트로 의심 신호 정리',fault:'4개의 의심 신호를 리스트로 정리해 보세요!',
-  description:'리스트는 여러 값을 순서대로 저장하는 자료구조입니다. 미션 04까지 통과하면 SEMI FINAL 결과와 관계없이 도전할 수 있어요. 100개 시험실 평가는 FINAL에서 합니다.',
+  description:'리스트는 여러 값을 순서대로 저장하는 자료구조입니다. SEMI FINAL을 통과하면 도전할 수 있어요. 100개 시험실 평가는 FINAL에서 합니다.',
   task:'「의심목록」 리스트를 만들어 반사광의심·온도의심·터치의심·시선의심을 1~4번째 칸에 저장하세요. 매번 최신 의심 신호로 바꾸고, 「반복번호」와 「4번 반복하기」로 1~4번째 값을 차례대로 확인해 「의심개수」를 세세요. 「의심개수」가 「N」 이상이면 「감독관에게 확인 요청」이 실행되어야 합니다.',
   example:'의심목록 [1, 0, 1, 0] → 차례대로 1의 개수 세기 → 의심개수 2'},
  {title:'FINAL 미션',fault:'지금까지 만든 AI CCTV 판단 프로그램을 최종 검증하세요!',
@@ -247,7 +247,6 @@ const post=msg=>{try{iframe?.contentWindow?.postMessage(msg,location.origin)}cat
 
 function unlocked(i){
   if(isTeacher()||i===0)return true;
-  if(i===LIST)return passed[3];          // 미션 04 → 미션 06 (SEMI FINAL 통과는 필수 아님)
   if(i===FINAL)return passed[LIST];
   if(i===REAL)return passed[FINAL];
   return passed[i-1];
@@ -267,12 +266,12 @@ function updateButtons(){
     b.disabled=lock||checking||navigating;
     b.className=(i===SEMI?'semi ':'')+(i===FINAL?'fin ':'')+(i===REAL?'real ':'')+(lock?'locked ':'')+(passed[i]?'passed ':'')+(mission===i?'current':'');
     b.textContent=(lock?'🔒 ':passed[i]?'✓ ':'')+tag(i);
-    b.title=lock?`${i===LIST?'미션 04':i===FINAL?'미션 06':longName(i-1)}을(를) 통과하면 열립니다.`:missions[i].title;
+    b.title=lock?`${i===FINAL?'미션 06':longName(i-1)}을(를) 통과하면 열립니다.`:missions[i].title;
   });
   checkBtn.disabled=checking||navigating||!ready;
-  const canNext=mission+1<missions.length&&unlocked(mission+1)&&(isTeacher()||passed[mission]||mission===SEMI);
+  const canNext=mission+1<missions.length&&unlocked(mission+1)&&(isTeacher()||passed[mission]);
   nextBtn.hidden=!canNext;
-  nextBtn.textContent=mission===SEMI?'▶ 미션 06으로 이동 (SEMI FINAL 통과 불필요)':'▶ 다음 미션으로 이동';
+  nextBtn.textContent='▶ 다음 미션으로 이동';
   nextBtn.disabled=checking||navigating||!ready;
 }
 function showBest(){
@@ -470,7 +469,7 @@ async function onCheckResult(d){
         catch(e){saveNote='\n⚠ 점수 저장 실패: '+(e.message||e);}
       }else saveNote=isTeacher()?'\n🧑‍🏫 교사 점수는 현황판에 기록하지 않습니다.':'\n🌐 게스트 점수는 기록되지 않습니다.';
       const tip=d.details?.find(l=>l.startsWith('💡'));
-      statusEl.textContent=`✅ ${stageName} 평가 완료! ${r.score.toFixed(1)}점 / ${r.rank} 등급\n${r.ruleText}${saveNote}`+(tested===SEMI?'\n🔓 미션 06(리스트)도 도전할 수 있습니다.':'')+(tested===FINAL?'\n\n💀 숨겨진 스테이지 「REAL FINAL」이 열렸습니다! 미션 버튼 아래를 확인하세요.':'')+(tip?'\n'+tip:'');
+      statusEl.textContent=`✅ ${stageName} 평가 완료! ${r.score.toFixed(1)}점 / ${r.rank} 등급\n${r.ruleText}${saveNote}`+(tested===SEMI?'\n🔓 미션 06(리스트) 잠금이 해제되었습니다.':'')+(tested===FINAL?'\n\n💀 숨겨진 스테이지 「REAL FINAL」이 열렸습니다! 미션 버튼 아래를 확인하세요.':'')+(tip?'\n'+tip:'');
       if(firstFinal)setTimeout(()=>{beep([392,0,392,523,659],.16,.16,'sawtooth',.04);const b=missionBox.children[REAL];if(b){b.animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1.05)',opacity:1},{transform:'scale(1)'}],{duration:700});}},1400);
       if(r.rank==='LEGEND'&&typeof window.celebrateLegend==='function'){window.celebrateLegend(r.score);const sub=$('legendSub');if(sub)sub.textContent=`🏆 엔트리 ${stageName} ${r.score}점 · 내 코드로 만든 최상위 AI CCTV!`;}
       showBest();
@@ -480,7 +479,7 @@ async function onCheckResult(d){
   }
   if(d.ok){
     passed[tested]=true;persistProgress();saveNow('mission-pass');missionClear();
-    const next=tested===3?'\n🔓 SEMI FINAL과 미션 06을 모두 선택할 수 있습니다.':tested+1<missions.length?`\n🔓 ${tested===LIST?'FINAL 미션':'다음 미션 '+String(tested+2).padStart(2,'0')} 잠금이 해제되었습니다.`:'';
+    const next=tested+1<missions.length?`\n🔓 ${tested===LIST?'FINAL 미션':'다음 미션 '+String(tested+2).padStart(2,'0')} 잠금이 해제되었습니다.`:'';
     statusEl.textContent='✅ 복구 미션 성공!\n'+(d.details||[]).filter(l=>!/[✓✗]/.test(l)).join('\n')+next;
   }else{
     beep([220,180],.12,.13,'square',.035);
