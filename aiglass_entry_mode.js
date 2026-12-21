@@ -15,7 +15,7 @@ if(!D){console.warn('[AIG DEV] AIG_DATA가 없습니다.');return;}
 const KEYS=['reflect','temp','touch','gaze'];
 const SN={reflect:{label:'반사광',icon:'✨',unit:'',d:0},temp:{label:'온도',icon:'♨',unit:'°C',d:1},touch:{label:'터치',icon:'✋',unit:'회/분',d:1},gaze:{label:'시선',icon:'👀',unit:'초',d:1}};
 const DEV_SEEDS=Array.from({length:100},(_,i)=>2001+i);   // 형성평가(1001~1100)와 다른 시험실 100개
-const EDITOR_URL='./aiglass_entry_editor.html?v=2';
+const EDITOR_URL='./aiglass_entry_editor.html?v=3';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- 스타일 ---------- */
@@ -527,7 +527,9 @@ async function saveNow(reason='auto'){
     lastSavedJson=json;lastSavedBytes=bytes;
     saveChip(`☁️ ${isTeacher()?'교사 공간':'우리 조'}에 저장됨 · ${hhmm()}`);
     return true;
-  }catch(e){saveChip('⚠ '+(e.message||e),true);return false;}
+  }catch(e){
+    if(String(e.message||e)==='RUNNING'){ if(reason==='manual')saveChip('▶ 실행 중에는 저장하지 않아요 · 엔트리를 정지한 뒤 저장됩니다',true); return false; }
+    saveChip('⚠ '+(e.message||e),true);return false;}
   finally{saveBusy=false;}
 }
 setInterval(()=>{if(layer.classList.contains('open'))saveNow('auto');},10000);
@@ -572,8 +574,9 @@ function openDev(){
 }
 async function closeDev(){
   if(checking){statusEl.textContent='검사 중에는 닫을 수 없습니다. 잠시 기다려 주세요.';return;}
+  post({type:'AIG_DEV_PAUSE'});   // 실행 중인 코드를 먼저 멈춘 뒤 저장
+  await new Promise(r=>setTimeout(r,400));
   await saveNow('exit');
-  post({type:'AIG_DEV_PAUSE'});
   layer.classList.remove('open');document.body.classList.remove('aig-dev-open');
   window.dispatchEvent(new Event('resize'));
 }

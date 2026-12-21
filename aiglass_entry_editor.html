@@ -1310,7 +1310,8 @@ function nepalWriteDraft(project){
  }catch(e){console.warn('[AIG] 임시 블록 저장 실패:',e);return false}
 }
 async function nepalBackupDraft(){
- if(!nepalDraftKey||nepalDraftBusy||!window.__entryReady||nepalChecking)return;
+ // Entry.exportProject()는 실행 중인 프로그램을 멈춥니다 → 학생 코드가 실행 중일 때는 임시 저장을 미룸
+ if(!nepalDraftKey||nepalDraftBusy||!window.__entryReady||nepalChecking||nepalIsRunning())return;
  nepalDraftBusy=true;
  try{
   const project=await Promise.resolve(window.Entry.exportProject());
@@ -1345,6 +1346,7 @@ window.addEventListener('message',async e=>{
  if(message.type==='AIG_EXPORT_PROJECT'){
   try{
    if(!window.__entryReady || nepalChecking)throw Error('검사 중이거나 엔트리 준비 전입니다.');
+   if(nepalIsRunning())throw Error('RUNNING');
    const project=await Promise.resolve(window.Entry.exportProject());
    if(!project || !Array.isArray(project.objects))throw Error('유효한 엔트리 프로젝트가 아닙니다.');
    const safe=JSON.parse(JSON.stringify(project));
