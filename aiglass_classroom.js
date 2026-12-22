@@ -296,7 +296,7 @@ async function loadBoard(){
   boardRef.on('value',boardCb,err=>{$('cbMsg').textContent='현황판을 불러오지 못했습니다: '+err.message});
 }
 function closeBoard(){ if(boardRef&&boardCb)boardRef.off('value',boardCb); boardRef=null; $('classBoard').hidden=true; }
-async function teacherAction(fn,msg){ try{await fn();$('cbMsg').textContent='✓ '+msg}catch(e){$('cbMsg').textContent='⚠ '+(e.code||e.message||e)} }
+async function teacherAction(fn,msg){ try{await fn();if(msg)$('cbMsg').textContent='✓ '+msg}catch(e){$('cbMsg').textContent='⚠ '+(e.code||e.message||e)} }
 function wireBoard(){
   $('cbClass').addEventListener('change',loadBoard);
   $('cbClose').addEventListener('click',closeBoard);
@@ -304,6 +304,19 @@ function wireBoard(){
     teacherAction(async()=>{await db.ref(ROOT+'/settings/classCount').set(classCount+1);await openBoard()},'반을 추가했습니다'); });
   $('cbAddGroup').addEventListener('click',()=>{ const c=Number($('cbClass').value), n=groupCounts[c]||GROUP_COUNT; if(n>=MAX_GROUP_COUNT||!confirm(c+'반에 '+(n+1)+'조를 추가할까요?'))return;
     teacherAction(async()=>{await db.ref(`${ROOT}/classes/c${c}/settings/groupCount`).set(n+1);groupCounts[c]=n+1;loadBoard()},c+'반 '+(n+1)+'조를 추가했습니다'); });
+  // 반 전체: 등록된 조 중 지정 단계보다 낮은 조만 그 단계까지 열어 줌(높은 조·점수는 그대로)
+  $('cbClassStage').innerHTML=STAGES.map((l,i)=>i?`<option value="${i}">${l}</option>`:'').join('');
+  $('cbClassStageSet').addEventListener('click',async()=>{
+    const c=Number($('cbClass').value), k=Number($('cbClassStage').value);
+    if(!confirm(`${c}반의 등록된 모든 조를 최소 「${STAGES[k]}」 통과 상태로 맞출까요?\n이미 더 진행한 조와 점수는 그대로 둡니다.`))return;
+    teacherAction(async()=>{
+      const v=(await db.ref(`${ROOT}/classes/c${c}/teams`).once('value')).val()||{}; let n=0;
+      for(const e of entries(v,c)){ if(!e.hasTeam)continue; const m=Number(e.dev?.progress?.mask)||0, need=(1<<k)-1;
+        if((m&need)===need)continue;
+        await db.ref(teamPath(c,e.g)+'/dev/progress').set({mask:m|need,updatedAt:fb.database.ServerValue.TIMESTAMP,by:user.uid}); n++; }
+      $('cbMsg').textContent=`✓ ${c}반 ${n}개 조를 「${STAGES[k]}」 이상으로 맞췄습니다`;
+    },'');
+  });
   $('cbGrid').addEventListener('click',e=>{
     const del=e.target.closest('.cb-del'), devReset=e.target.closest('.cb-devreset'), reset=devReset?null:e.target.closest('.cb-reset');
     const stageSet=e.target.closest('.cb-stage-set');

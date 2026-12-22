@@ -233,7 +233,7 @@ body:not(.prestart) .titlecard{display:none}
 .toast.show{opacity:1}
 @media (max-width:1050px){main{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}}
 </style>
-<script src="./aiglass_classroom.js?v=9"></script>
+<script src="./aiglass_classroom.js?v=10"></script>
 <script type="importmap">
 {"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}
 </script>
@@ -391,7 +391,7 @@ body:not(.prestart) .titlecard{display:none}
     <div class="cb-top">
       <h1 style="margin:0;flex:1">📋 형성평가 현황판</h1>
       <select id="cbClass"></select>
-      <span id="cbAdmin" hidden><button class="ghost" id="cbAddClass">＋ 반 추가</button> <button class="ghost" id="cbAddGroup">＋ 이 반에 조 추가</button></span>
+      <span id="cbAdmin" hidden><button class="ghost" id="cbAddClass">＋ 반 추가</button> <button class="ghost" id="cbAddGroup">＋ 이 반에 조 추가</button> <span class="cb-stage">반 전체 엔트리 진행 <select id="cbClassStage"></select> <button class="ghost" id="cbClassStageSet">이상으로 맞추기</button></span></span>
       <button class="ghost" id="cbClose">닫기</button>
     </div>
     <div class="note" id="cbSummary" style="margin-bottom:8px"></div>
