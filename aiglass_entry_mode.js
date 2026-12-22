@@ -257,24 +257,45 @@ function applyMask(m){ let changed=false; passed.forEach((p,i)=>{ if(!p&&(m&(1<<
  *  - 이 컴퓨터에서 막 통과해 아직 저장 중인 단계(pendingBits)는 유지
  *  - 서버에서 줄어든 단계(교사가 진행 설정·초기화)는 이 화면에서도 잠금
  *  - 다른 컴퓨터(조원)의 기록으로 새로 열린 단계는 안내 문구로 알림 */
-let pendingBits=0,lastServerMask=null;
+let pendingBits=0,lastServerMask=null,lastServerAt=0,retryTimer=null;
+/* 이 컴퓨터에도 진행을 따로 기억(서버 저장이 실패해도 새로고침 후 잠기지 않게) */
+const progKey=()=>'aiglass-dev-progress:'+(frameScope||scope());
+function readCache(){try{const v=JSON.parse(localStorage.getItem(progKey())||'null');return v&&Number.isFinite(v.mask)?v:null}catch(_){return null}}
+function writeCache(m,serverAt){try{localStorage.setItem(progKey(),JSON.stringify({mask:m,serverAt:serverAt||0,at:Date.now()}))}catch(_){}}
 function syncFromServer(){
   if(!isStudent())return false;
   const st=CLS.devState(); if(!st||!st.loaded)return false;
-  const server=Number(st.mask)||0;
+  const server=Number(st.mask)||0, serverAt=Number(st.progressAt)||0;
   pendingBits&=~server;
-  const want=server|pendingBits;
-  const before=mask(), gained=want&~before, lost=before&~want;
-  if(!gained&&!lost){lastServerMask=server;return false;}
+  let want;
+  if(lastServerMask===null){
+    // 처음 불러올 때: 서버 + 이 컴퓨터 기억 + 저장 중인 단계를 합침.
+    // 단, 이 컴퓨터가 마지막으로 본 뒤에 서버 진행이 바뀌었고(교사 조정 등) 단계가 줄었다면 서버를 따름.
+    const cache=readCache();
+    const teacherLowered=cache&&serverAt>Number(cache.serverAt||0)&&(cache.mask&~server);
+    want=server|pendingBits|(cache&&!teacherLowered?cache.mask:0);
+  }else if(lastServerMask&~server){
+    want=server|pendingBits;           // 서버 진행이 실제로 줄어듦 = 교사가 조정·초기화
+  }else{
+    want=server|mask()|pendingBits;    // 그 밖에는 절대 줄이지 않음
+  }
+  const before=mask(), gained=want&~before, lost=before&~want, firstSync=lastServerMask===null;
   passed.forEach((_,i)=>passed[i]=!!(want&(1<<i)));
-  if(lastServerMask!==null&&ready){
-    const top=i=>longName(i);
-    if(gained){const hi=31-Math.clz32(gained);statusEl.textContent=`🔓 우리 조의 다른 컴퓨터(조원)에서 통과한 기록을 불러와 ${top(hi)}까지 열렸습니다.`;}
+  lastServerMask=server;lastServerAt=serverAt;
+  writeCache(want,serverAt);
+  // 서버에 빠진 단계가 있으면 다시 저장(규칙 게시 전·연결 끊김 등)
+  if(want&~server){pendingBits|=want&~server;scheduleRetry();}
+  if(!gained&&!lost)return false;
+  if(!firstSync&&ready){
+    if(gained){const hi=31-Math.clz32(gained);statusEl.textContent=`🔓 우리 조의 다른 컴퓨터(조원)에서 통과한 기록을 불러와 ${longName(hi)}까지 열렸습니다.`;}
     if(lost)statusEl.textContent='🧑‍🏫 선생님이 우리 조의 엔트리 진행 단계를 다시 맞췄습니다. 잠긴 미션은 다시 검사받아 주세요.';
   }
-  lastServerMask=server;
   if(!unlocked(mission)){let i=mission;while(i>0&&!unlocked(i))i--;applyMission(i);}
   return true;
+}
+function scheduleRetry(){
+  if(retryTimer)return;
+  retryTimer=setTimeout(()=>{retryTimer=null;if(pendingBits&&isStudent())persistProgress(true);},8000);
 }
 
 function renderMissionButtons(){
@@ -510,10 +531,13 @@ async function onCheckResult(d){
   }
   updateButtons();
 }
-function persistProgress(){
+function persistProgress(retry=false){
   if(!isStudent())return;
-  pendingBits|=mask()&~(lastServerMask||0);
-  CLS.saveDevProgress(mask()).catch(e=>{$('ad-save').classList.add('err');$('ad-save').textContent='⚠ 미션 진행 저장 실패: '+(e.message||e);});
+  const m=mask();
+  pendingBits|=m&~(lastServerMask||0);
+  writeCache(m|readCache()?.mask,lastServerAt);
+  CLS.saveDevProgress(m).then(()=>{ if(retry)saveChip('☁️ 미션 진행을 서버에 다시 저장했습니다 · '+hhmm()); })
+    .catch(e=>{saveChip('⚠ 미션 진행 서버 저장 실패(이 컴퓨터에는 기억함) · 다시 시도 중: '+(e.code||e.message||e),true);scheduleRetry();});
 }
 
 /* ---------- 엔트리 코드 저장·복원 ---------- */
@@ -606,7 +630,7 @@ $('ad-savenow').addEventListener('click',async()=>{
 function destroyFrame(){
   if(iframe){try{iframe.src='about:blank'}catch(_){}iframe.remove();}
   iframe=null;frameScope=null;ready=false;readyToSave=false;checking=false;pendingMission=null;navigating=false;
-  passed.fill(false);pendingBits=0;lastServerMask=null;mission=0;live=null;liveTally={req:0,ai:0,honest:0};
+  passed.fill(false);pendingBits=0;lastServerMask=null;lastServerAt=0;clearTimeout(retryTimer);retryTimer=null;mission=0;live=null;liveTally={req:0,ai:0,honest:0};
   const rep=$('ad-report');rep.hidden=true;delete rep.dataset.semi;delete rep.dataset.final;delete rep.dataset.real;
 }
 function createFrame(){

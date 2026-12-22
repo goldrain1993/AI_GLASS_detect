@@ -160,7 +160,7 @@ const popcount=m=>{let n=0;for(let i=0;i<7;i++)if(m&(1<<i))n++;return n};   // �
 function devState(){
   if(mode!=='student')return null;
   const d=devData||{};
-  return {mask:Number(d.progress?.mask)||0,loaded:devData!==undefined,semiBest:d.semiBest||null,finalBest:d.finalBest||null,realBest:d.realBest||null};
+  return {mask:Number(d.progress?.mask)||0,progressAt:Number(d.progress?.updatedAt)||0,loaded:devData!==undefined,semiBest:d.semiBest||null,finalBest:d.finalBest||null,realBest:d.realBest||null};
 }
 async function saveDevProgress(mask){
   if(mode!=='student'||!team)return false;
@@ -168,6 +168,8 @@ async function saveDevProgress(mask){
   const ref=db.ref(teamPath(team.c,team.g)+'/dev/progress');
   const tx=await ref.transaction(old=>{const prev=Number(old?.mask)||0,next=prev|mask;
     if(old&&next===prev)return; return {mask:next,updatedAt:fb.database.ServerValue.TIMESTAMP,by:user.uid};},()=>{},false);
+  const saved=Number(tx.snapshot?.val()?.mask)||0;
+  if((saved&mask)!==mask)throw Error('서버에 미션 진행이 저장되지 않았습니다');
   return true;
 }
 // kind: 'semi' | 'final' | 'real' — 더 높은 점수일 때만 기록(같은 점수는 먼저 받은 기록 유지)
