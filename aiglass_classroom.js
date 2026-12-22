@@ -111,7 +111,7 @@ function setTeam(c,g,s,mem){
   evalRef=db.ref(teamPath(c,g)+'/eval'); evalData=null;
   evalCb=snap=>{evalData=snap.val();emit()}; evalRef.on('value',evalCb);
   if(devRef&&devCb)devRef.off('value',devCb);
-  devRef=db.ref(teamPath(c,g)+'/dev'); devData=null;
+  devRef=db.ref(teamPath(c,g)+'/dev'); devData=undefined;   // undefined = 아직 서버 값을 받지 못함
   devCb=snap=>{devData=snap.val();emit()}; devRef.on('value',devCb);
   db.ref(teamPath(c,g)+'/members').on('value',snap=>{members=snap.val()||{};emit()});
   emit();
@@ -160,14 +160,14 @@ const popcount=m=>{let n=0;for(let i=0;i<7;i++)if(m&(1<<i))n++;return n};   // �
 function devState(){
   if(mode!=='student')return null;
   const d=devData||{};
-  return {mask:Number(d.progress?.mask)||0,semiBest:d.semiBest||null,finalBest:d.finalBest||null,realBest:d.realBest||null};
+  return {mask:Number(d.progress?.mask)||0,loaded:devData!==undefined,semiBest:d.semiBest||null,finalBest:d.finalBest||null,realBest:d.realBest||null};
 }
 async function saveDevProgress(mask){
   if(mode!=='student'||!team)return false;
   mask=Number(mask)|0; if(mask<0||mask>=(1<<DEV_MISSIONS))return false;
   const ref=db.ref(teamPath(team.c,team.g)+'/dev/progress');
   const tx=await ref.transaction(old=>{const prev=Number(old?.mask)||0,next=prev|mask;
-    if(old&&next===prev)return; return {mask:next,updatedAt:fb.database.ServerValue.TIMESTAMP};},()=>{},false);
+    if(old&&next===prev)return; return {mask:next,updatedAt:fb.database.ServerValue.TIMESTAMP,by:user.uid};},()=>{},false);
   return true;
 }
 // kind: 'semi' | 'final' | 'real' — 더 높은 점수일 때만 기록(같은 점수는 먼저 받은 기록 유지)
@@ -235,6 +235,21 @@ function rankCmp(a,b){
   return (a.c-b.c)||(a.g-b.g);
 }
 const rankLabel=s=>s>=98?'LEGEND':s>=90?'S':s>=80?'A':s>=65?'B':s>=50?'C':'D';
+// 교사용: 누가 기록을 남겼는지(조원이 아니면 따로 표시)
+const STAGES=['처음부터(0단계)','미션 01까지','미션 02까지','미션 03까지','미션 04까지','SEMI FINAL까지','미션 06까지','FINAL까지','REAL FINAL까지'];
+function whoOf(e,uid){
+  if(!uid)return '기록 없음';
+  const m=Object.values(e.mem||{}).find(x=>x?.uid===uid);
+  return m?esc(m.displayName||'조원'):`<b style="color:#ff9aa5">조원이 아닌 계정(${esc(String(uid).slice(0,6))}…)</b>`;
+}
+const when=t=>Number.isFinite(Number(t))&&Number(t)>0?new Date(Number(t)).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+function devTrace(e){
+  const d=e.dev||{},rows=[];
+  if(d.progress)rows.push(`진행 저장: ${whoOf(e,d.progress.by)} ${when(d.progress.updatedAt)}`);
+  [['semiBest','SEMI'],['finalBest','FINAL'],['realBest','REAL']].forEach(([k,l])=>{if(d[k])rows.push(`${l}: ${whoOf(e,d[k].by)} ${when(d[k].at)}`)});
+  return rows.length?`<div class="cb-trace">🔎 ${rows.join(' · ')}</div>`:'';
+}
+function stageOf(mask){let k=0;while(k<8&&(mask&(1<<k)))k++;return k;}
 const devScoreHTML=b=>b&&Number.isFinite(Number(b.score))?`<b class="${b.rank==='LEGEND'?'cb-legend':''}">${esc(b.rank)}</b> ${Number(b.score)}점`:'<span class="muted">-</span>';
 function card(e,gold,place){
   const teacher=mode==='teacher';
@@ -248,6 +263,8 @@ function card(e,gold,place){
     <div class="cb-score">📈 형성평가 최고: ${e.score===null?'<span class="muted">미응시</span>':`<b class="${lbl==='LEGEND'?'cb-legend':''}">${lbl}</b> · ${e.score}점`}</div>
     <div class="cb-score cb-dev">🧩 엔트리: 미션 ${e.devPassed}/7 · SEMI ${devScoreHTML(e.dev?.semiBest)} · FINAL ${devScoreHTML(e.dev?.finalBest)}${e.dev?.realBest?` · 💀 REAL ${devScoreHTML(e.dev.realBest)}`:''}</div>
     ${teacher&&e.count>0?`<button class="cb-reset" data-c="${e.c}" data-g="${e.g}">형성평가 초기화</button>`:''}
+    ${teacher?devTrace(e):''}
+    ${teacher&&e.hasTeam?`<div class="cb-stage">엔트리 진행 설정 <select class="cb-stage-sel" data-c="${e.c}" data-g="${e.g}">${STAGES.map((l,i)=>`<option value="${i}" ${i===stageOf(Number(e.dev?.progress?.mask)||0)?'selected':''}>${l}</option>`).join('')}</select> <button class="cb-reset cb-stage-set" data-c="${e.c}" data-g="${e.g}">적용</button></div>`:''}
     ${teacher&&e.dev?`<button class="cb-reset cb-devreset" data-c="${e.c}" data-g="${e.g}">엔트리 기록 초기화</button>`:''}
   </article>`;
 }
@@ -287,6 +304,13 @@ function wireBoard(){
     teacherAction(async()=>{await db.ref(`${ROOT}/classes/c${c}/settings/groupCount`).set(n+1);groupCounts[c]=n+1;loadBoard()},c+'반 '+(n+1)+'조를 추가했습니다'); });
   $('cbGrid').addEventListener('click',e=>{
     const del=e.target.closest('.cb-del'), devReset=e.target.closest('.cb-devreset'), reset=devReset?null:e.target.closest('.cb-reset');
+    const stageSet=e.target.closest('.cb-stage-set');
+    if(stageSet){ const {c,g}=stageSet.dataset; const sel=stageSet.parentElement.querySelector('.cb-stage-sel'); const k=Number(sel.value);
+      if(!confirm(`${c}반 ${g}조의 엔트리 진행을 「${STAGES[k]}」(으)로 맞출까요?\n그 뒤 단계의 미션 통과 기록과 점수(SEMI·FINAL·REAL)는 지워집니다. 학생 코드는 그대로입니다.`))return;
+      const upd={};
+      upd['dev/progress']=k?{mask:(1<<k)-1,updatedAt:fb.database.ServerValue.TIMESTAMP,by:user.uid}:null;
+      if(k<5)upd['dev/semiBest']=null; if(k<7)upd['dev/finalBest']=null; if(k<8)upd['dev/realBest']=null;
+      teacherAction(()=>db.ref(teamPath(c,g)).update(upd),`${c}반 ${g}조 엔트리 진행을 「${STAGES[k]}」(으)로 맞췄습니다`); return; }
     if(devReset){ const {c,g}=devReset.dataset; if(!confirm(`${c}반 ${g}조의 엔트리 개발자모드 기록(미션 진행·SEMI·FINAL·REAL FINAL 최고 점수)을 지울까요?\n학생이 만든 엔트리 코드는 지워지지 않습니다.`))return;
       teacherAction(()=>db.ref(teamPath(c,g)+'/dev').remove(),`${c}반 ${g}조 엔트리 기록을 초기화했습니다`); return; }
     if(del){ const {c,g,s}=del.dataset; if(!confirm(`${c}반 ${g}조의 이 학생 등록을 삭제할까요?\n(형성평가 기록은 지워지지 않습니다)`))return;

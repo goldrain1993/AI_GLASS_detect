@@ -253,6 +253,29 @@ function unlocked(i){
 }
 const mask=()=>passed.reduce((m,p,i)=>p?m|(1<<i):m,0);
 function applyMask(m){ let changed=false; passed.forEach((p,i)=>{ if(!p&&(m&(1<<i))){passed[i]=true;changed=true;} }); return changed; }
+/* 학생: 미션 진행은 서버의 우리 조 기록과 똑같이 맞춤
+ *  - 이 컴퓨터에서 막 통과해 아직 저장 중인 단계(pendingBits)는 유지
+ *  - 서버에서 줄어든 단계(교사가 진행 설정·초기화)는 이 화면에서도 잠금
+ *  - 다른 컴퓨터(조원)의 기록으로 새로 열린 단계는 안내 문구로 알림 */
+let pendingBits=0,lastServerMask=null;
+function syncFromServer(){
+  if(!isStudent())return false;
+  const st=CLS.devState(); if(!st||!st.loaded)return false;
+  const server=Number(st.mask)||0;
+  pendingBits&=~server;
+  const want=server|pendingBits;
+  const before=mask(), gained=want&~before, lost=before&~want;
+  if(!gained&&!lost){lastServerMask=server;return false;}
+  passed.forEach((_,i)=>passed[i]=!!(want&(1<<i)));
+  if(lastServerMask!==null&&ready){
+    const top=i=>longName(i);
+    if(gained){const hi=31-Math.clz32(gained);statusEl.textContent=`🔓 우리 조의 다른 컴퓨터(조원)에서 통과한 기록을 불러와 ${top(hi)}까지 열렸습니다.`;}
+    if(lost)statusEl.textContent='🧑‍🏫 선생님이 우리 조의 엔트리 진행 단계를 다시 맞췄습니다. 잠긴 미션은 다시 검사받아 주세요.';
+  }
+  lastServerMask=server;
+  if(!unlocked(mission)){let i=mission;while(i>0&&!unlocked(i))i--;applyMission(i);}
+  return true;
+}
 
 function renderMissionButtons(){
   missionBox.replaceChildren();
@@ -489,6 +512,7 @@ async function onCheckResult(d){
 }
 function persistProgress(){
   if(!isStudent())return;
+  pendingBits|=mask()&~(lastServerMask||0);
   CLS.saveDevProgress(mask()).catch(e=>{$('ad-save').classList.add('err');$('ad-save').textContent='⚠ 미션 진행 저장 실패: '+(e.message||e);});
 }
 
@@ -536,7 +560,7 @@ async function onEntryReady(){
     if(cloudError)saveChip('⚠ 서버 저장 사용 불가(이 컴퓨터에만 임시 저장) · '+cloudError,true);
     ready=true;
     // 서버에 저장된 미션 진행 반영
-    if(isStudent())applyMask(CLS.devState()?.mask||0);
+    if(isStudent()){lastServerMask=null;syncFromServer();}
     loading.hidden=true;
     if(layer.classList.contains('open'))post({type:'AIG_DEV_RESUME'});
     applyMission(mission);
@@ -582,7 +606,7 @@ $('ad-savenow').addEventListener('click',async()=>{
 function destroyFrame(){
   if(iframe){try{iframe.src='about:blank'}catch(_){}iframe.remove();}
   iframe=null;frameScope=null;ready=false;readyToSave=false;checking=false;pendingMission=null;navigating=false;
-  passed.fill(false);mission=0;live=null;liveTally={req:0,ai:0,honest:0};
+  passed.fill(false);pendingBits=0;lastServerMask=null;mission=0;live=null;liveTally={req:0,ai:0,honest:0};
   const rep=$('ad-report');rep.hidden=true;delete rep.dataset.semi;delete rep.dataset.final;delete rep.dataset.real;
 }
 function createFrame(){
@@ -629,7 +653,7 @@ function syncAccount(){
   if(iframe&&frameScope!==scope()){   // 다른 조·계정으로 바뀜 → 이전 작업 화면을 비움
     layer.classList.remove('open');document.body.classList.remove('aig-dev-open');destroyFrame();
   }
-  if(ready&&isStudent()&&applyMask(CLS.devState()?.mask||0))updateButtons();
+  if(ready&&isStudent()&&syncFromServer())updateButtons();
   if(layer.classList.contains('open'))showBest();
 }
 if(CLS){
