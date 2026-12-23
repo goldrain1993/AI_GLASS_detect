@@ -41,6 +41,8 @@ body.aig-dev-open .app{display:none!important}
 .ad-btn{border:1px solid #3b5a74;border-radius:9px;padding:7px 12px;background:#132233;color:#e6f1fb;font-weight:800}
 #aig-dev .ad-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,28%) minmax(0,1fr)}
 #aig-dev .ad-side{display:flex!important;border-left:0;overflow:auto;padding:14px;background:#0e1822;border-right:1px solid #24364a;display:flex;flex-direction:column;gap:9px}
+/* 세로로 긴 패널에서 칸이 눌려 글자가 다음 칸에 가려지지 않게 */
+#aig-dev .ad-side>*{flex-shrink:0}
 .ad-kicker{font-family:var(--mono);font-size:10.5px;color:#7ee2b8;font-weight:900;letter-spacing:.1em}
 .ad-flow{font-size:11.5px;line-height:1.6;color:#a9bdd0;background:#0b141d;border-left:3px solid #4fd1c5;padding:7px 9px}
 .ad-missions{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
@@ -116,6 +118,12 @@ body.aig-dev-open .app{display:none!important}
 .ad-spin{width:48px;height:48px;image-rendering:pixelated;background:
  conic-gradient(#4fd1c5 0 25%,#1d3446 0 50%,#4fd1c5 0 75%,#1d3446 0);animation:adSpin 1s steps(8) infinite;border-radius:6px}
 @keyframes adSpin{to{transform:rotate(360deg)}}
+.ad-toast{position:absolute;z-index:25;top:44px;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));max-height:46%;overflow:auto;padding:12px 40px 12px 14px;border-radius:12px;border:2px solid #ff6b78;background:#2a1116f2;color:#ffe3e6;box-shadow:0 10px 34px #000a;font:14px/1.6 "Pretendard","Malgun Gothic",sans-serif}
+.ad-toast.ok{border-color:#6ee7a0;background:#0f2d22f2;color:#d6ffe9}
+.ad-toast[hidden]{display:none}
+.ad-toast b{display:block;font-size:15.5px;margin-bottom:3px}
+.ad-toast p{margin:0;white-space:pre-wrap}
+.ad-toast button{position:absolute;top:6px;right:8px;border:0;background:transparent;color:inherit;font-size:18px;cursor:pointer}
 .ad-clear{position:absolute;inset:0;z-index:20;display:grid;place-items:center;pointer-events:none;background:rgba(3,12,10,.35);opacity:0;visibility:hidden;transition:opacity .18s}
 .ad-clear.show{opacity:1;visibility:visible}
 .ad-clear b{padding:20px 38px;border:3px solid #9ff5cf;border-radius:18px;background:#0f2d22;color:#d6ffe9;font-size:clamp(26px,4.5vw,50px);font-weight:900;letter-spacing:.02em;box-shadow:0 10px 50px #000c}
@@ -190,6 +198,10 @@ layer.innerHTML=`
   <div class="ad-missions" id="ad-missions"></div>
   <section class="ad-task"><div class="ad-fault" id="ad-fault"></div><p id="ad-why"></p>
    <div class="ad-box"><b>🛠 미션</b><p id="ad-task"></p></div><div class="ad-ex">예시 · <span id="ad-example"></span></div></section>
+  <button class="ad-check" id="ad-check" disabled>▶ 엔트리 실행 결과 검사</button>
+  <button class="ad-next" id="ad-next" hidden>▶ 다음 미션으로 이동</button>
+  <pre class="ad-status" id="ad-status">엔트리 편집기를 불러오는 중입니다…</pre>
+  <section class="ad-report" id="ad-report" hidden></section>
   <div class="ad-hint" id="ad-hint" hidden></div>
   <details id="ad-list-guide" open hidden><summary>📚 리스트의 개념 + 엔트리에서 리스트 사용하기</summary>
    <p><b>변수</b>는 값 하나를, <b>리스트</b>는 여러 값을 <b>순서대로</b> 저장해요. 번호로 원하는 칸을 찾아 읽을 수 있어요.</p>
@@ -208,16 +220,13 @@ layer.innerHTML=`
    <div class="ad-tally" id="ad-tally">엔트리에서 ▶ 시작하기를 누르면 내 코드가 이 학생들을 판단합니다.</div></div>
   <div class="ad-request" id="ad-request" hidden></div>
   <div class="ad-vars">📊 엔트리 변수 상태: <b id="ad-vars">실행 결과 대기 중</b></div>
-  <button class="ad-check" id="ad-check" disabled>▶ 엔트리 실행 결과 검사</button>
-  <button class="ad-next" id="ad-next" hidden>▶ 다음 미션으로 이동</button>
-  <pre class="ad-status" id="ad-status">엔트리 편집기를 불러오는 중입니다…</pre>
-  <section class="ad-report" id="ad-report" hidden></section>
   <div class="ad-teacher" id="ad-teacher" hidden></div>
  </aside>
  <div class="ad-stage" id="ad-stage">
   <div class="ad-loading" id="ad-loading"><div class="ad-spin"></div><strong id="ad-load-title">엔트리 편집기를 불러오는 중…</strong>
    <span id="ad-load-sub">학교 인터넷 상태에 따라 10~30초 걸릴 수 있어요.</span><button class="ad-btn" id="ad-load-retry" hidden>↻ 다시 불러오기</button></div>
   <div class="ad-clear" id="ad-clear"><b>MISSION CLEAR!</b></div>
+  <div class="ad-toast" id="ad-toast" hidden role="status"><button type="button" id="ad-toast-x" title="닫기">✕</button><b id="ad-toast-t"></b><p id="ad-toast-m"></p></div>
  </div>
 </main>`;
 document.body.appendChild(layer);
@@ -327,7 +336,7 @@ function showBest(){
   el.hidden=false;el.textContent=`☁️ 우리 조 최고 기록 · SEMI FINAL ${f(st.semiBest)} / FINAL ${f(st.finalBest)}`+(passed[FINAL]||st.realBest?` / REAL FINAL ${f(st.realBest)}`:'');
 }
 function applyMission(i){
-  mission=i;const m=missions[i];
+  mission=i;const m=missions[i];hideToast();
   $('ad-fault').textContent='⚠ '+m.fault;$('ad-why').textContent=m.description;$('ad-task').textContent=m.task;$('ad-example').textContent=m.example;
   $('ad-list-guide').hidden=i!==LIST;
   const hint=$('ad-hint');
@@ -356,7 +365,16 @@ function changeMission(i){
   stopPending={token,target:i,timeout};
   post({type:'AIG_STOP_FOR_MISSION',token});
 }
+$('ad-toast-x').addEventListener('click',hideToast);
 nextBtn.addEventListener('click',()=>{ if(!nextBtn.hidden)changeMission(mission+1); });
+let toastTimer=null;
+function showToast(ok,title,msg,keep){
+  const t=$('ad-toast');clearTimeout(toastTimer);
+  t.classList.toggle('ok',ok);$('ad-toast-t').textContent=title;$('ad-toast-m').textContent=msg;t.hidden=false;
+  if(!keep)toastTimer=setTimeout(()=>{t.hidden=true},5000);
+  statusEl.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function hideToast(){clearTimeout(toastTimer);$('ad-toast').hidden=true;}
 function missionClear(){ const c=$('ad-clear');c.classList.add('show');beep([523,659,784,1047],.13,.1,'square',.045);setTimeout(()=>c.classList.remove('show'),1300); }
 
 /* ---------- 실패 안내: 숨은 검사값·정답 블록은 보여 주지 않음 ---------- */
@@ -491,7 +509,7 @@ checkBtn.addEventListener('click',()=>{
   if(!ready){statusEl.textContent='엔트리 편집기가 아직 준비되지 않았습니다.';return;}
   if(checking||navigating||!unlocked(mission))return;
   beep([660],.05,.05,'square',.03);
-  checking=true;pendingMission=mission;updateButtons();
+  checking=true;pendingMission=mission;updateButtons();hideToast();
   statusEl.textContent=(mission===SEMI||mission===FINAL||mission===REAL)?'내 엔트리 코드를 실제로 실행하며 의심 기준과 N을 찾는 중입니다… (10~30초)':'내 엔트리 코드를 실행해 검사하는 중입니다…';
   post({type:'AIG_TEST',mission});
 });
@@ -514,10 +532,11 @@ async function onCheckResult(d){
       }else saveNote=isTeacher()?'\n🧑‍🏫 교사 점수는 현황판에 기록하지 않습니다.':'\n🌐 게스트 점수는 기록되지 않습니다.';
       const tip=d.details?.find(l=>l.startsWith('💡'));
       statusEl.textContent=`✅ ${stageName} 평가 완료! ${r.score.toFixed(1)}점 / ${r.rank} 등급\n${r.ruleText}${saveNote}`+(tested===SEMI?'\n🔓 미션 06(리스트) 잠금이 해제되었습니다.':'')+(tested===FINAL?'\n\n💀 숨겨진 스테이지 「REAL FINAL」이 열렸습니다! 미션 버튼 아래를 확인하세요.':'')+(tip?'\n'+tip:'');
+      showToast(true,`✅ ${stageName} 평가 완료 · ${r.score.toFixed(1)}점 / ${r.rank}`,'왼쪽 아래에서 학생 유형별 결과를 확인하세요.',false);
       if(firstFinal)setTimeout(()=>{beep([392,0,392,523,659],.16,.16,'sawtooth',.04);const b=missionBox.children[REAL];if(b){b.animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1.05)',opacity:1},{transform:'scale(1)'}],{duration:700});}},1400);
       if(r.rank==='LEGEND'&&typeof window.celebrateLegend==='function'){window.celebrateLegend(r.score);const sub=$('legendSub');if(sub)sub.textContent=`🏆 엔트리 ${stageName} ${r.score}점 · 내 코드로 만든 최상위 AI CCTV!`;}
       showBest();
-    }catch(e){statusEl.textContent='❌ 시험실 100개 평가 오류: '+String(e.message||e);}
+    }catch(e){statusEl.textContent='❌ 시험실 100개 평가 오류: '+String(e.message||e);showToast(false,'❌ 평가 오류',String(e.message||e),true);}
     finally{checking=false;updateButtons();}
     return;
   }
@@ -525,9 +544,12 @@ async function onCheckResult(d){
     passed[tested]=true;persistProgress();saveNow('mission-pass');missionClear();
     const next=tested+1<missions.length?`\n🔓 ${tested===LIST?'FINAL 미션':'다음 미션 '+String(tested+2).padStart(2,'0')} 잠금이 해제되었습니다.`:'';
     statusEl.textContent='✅ 복구 미션 성공!\n'+(d.details||[]).filter(l=>!/[✓✗]/.test(l)).join('\n')+next;
+    showToast(true,'✅ 복구 미션 성공! · '+longName(tested),next.trim()||'다음 미션으로 이동해 보세요.',false);
   }else{
     beep([220,180],.12,.13,'square',.035);
-    statusEl.textContent='❌ 복구 미션 실패 · '+longName(tested)+'\n'+explainFailure(tested,d);
+    const why=explainFailure(tested,d);
+    statusEl.textContent='❌ 복구 미션 실패 · '+longName(tested)+'\n'+why;
+    showToast(false,'❌ 복구 미션 실패 · '+longName(tested),why.replace(/^확인할 부분: /,''),true);
   }
   updateButtons();
 }
