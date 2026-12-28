@@ -259,7 +259,7 @@ function card(e,gold,place){
     return teacher&&m?.uid?`<span class="cb-mem">${esc(label)} <button class="cb-del" data-c="${e.c}" data-g="${e.g}" data-s="${k}">등록 삭제</button></span>`:`<span class="cb-mem">${esc(label)}</span>`}).join(' · ');
   const lbl=e.score===null?'':rankLabel(e.score);
   return `<article class="cb-card ${e.mine?'mine':''}">
-    <div class="cb-head"><span>${e.g===gold?'<span class="cb-medal" title="반 1위">1</span>':place?`<span class="cb-place" title="반 순위">${place}위</span>`:''}${schoolGold&&schoolGold.c===e.c&&schoolGold.g===e.g?'<span title="전체 1위">🏆</span>':''}${e.g}조 ${e.mine?'(우리 조)':''}</span>
+    <div class="cb-head"><span>${e.g===gold?'<span class="cb-medal" title="반 1위">1</span>':place?`<span class="cb-place" title="반 순위">${place}위</span>`:''}${schoolGold&&schoolGold.c===e.c&&schoolGold.g===e.g?'<span title="전교 1등">🏆</span>':''}${e.g}조 ${e.mine?'(우리 조)':''}</span>
       <span class="cb-count" title="형성평가 도전 횟수">${e.count}회 도전</span></div>
     <div class="cb-names">${names}</div>
     <div class="cb-score">📈 형성평가 최고: ${e.score===null?'<span class="muted">미응시</span>':`<b class="${lbl==='LEGEND'?'cb-legend':''}">${lbl}</b> · ${e.score}점`}</div>
@@ -270,24 +270,41 @@ function card(e,gold,place){
     ${teacher&&e.dev?`<button class="cb-reset cb-devreset" data-c="${e.c}" data-g="${e.g}">엔트리 기록 초기화</button>`:''}
   </article>`;
 }
-async function refreshSchoolGold(){
-  try{ const n=await readClassCount(); const all=[];
-    for(let c=1;c<=n;c++){ await readGroupCount(c); const v=(await db.ref(`${ROOT}/classes/c${c}/teams`).once('value')).val()||{}; all.push(...entries(v,c)); }
-    const w=all.filter(isRanked).sort(rankCmp)[0]; schoolGold=w?{c:w.c,g:w.g}:null;
-  }catch(e){schoolGold=null}
+/* 전교 1등: 현황판이 열려 있는 동안 모든 반을 실시간으로 지켜보고, 점수가 바뀔 때마다 다시 계산
+ * (모든 반을 다 읽기 전이나 읽지 못한 반이 있으면 잘못된 1등을 보이지 않도록 비워 둠) */
+let schoolWatch=[],schoolData={},schoolRun=0,boardLast=null;
+function unwatchSchool(){ schoolRun++; schoolWatch.forEach(([r,cb])=>r.off('value',cb)); schoolWatch=[]; schoolData={}; schoolGold=null; }
+function pickSchoolGold(){
+  const all=[];
+  for(let c=1;c<=classCount;c++){ if(!(c in schoolData))return null; all.push(...entries(schoolData[c],c)); }
+  return all.filter(isRanked).sort(rankCmp)[0]||null;
+}
+function goldText(e){
+  const by=[['💀 REAL FINAL',bestScore(e.dev?.realBest)],['FINAL',bestScore(e.dev?.finalBest)],['SEMI FINAL',bestScore(e.dev?.semiBest)]].find(x=>x[1]!==null);
+  return `🏆 전교 1등: ${e.c}반 ${e.g}조 (${by?`${by[0]} ${by[1]}점`:e.devPassed?`엔트리 미션 ${e.devPassed}/7`:`형성평가 ${e.score}점`})`;
+}
+async function watchSchool(){
+  unwatchSchool(); const run=schoolRun;
+  await Promise.all(Array.from({length:classCount},(_,i)=>readGroupCount(i+1)));
+  if(run!==schoolRun)return;
+  for(let c=1;c<=classCount;c++){
+    const r=db.ref(`${ROOT}/classes/c${c}/teams`), cb=v=>{schoolData[c]=v.val()||{}; schoolGold=pickSchoolGold(); if(boardLast)renderBoard(...boardLast);};
+    schoolWatch.push([r,cb]); r.on('value',cb,()=>{delete schoolData[c]; schoolGold=null; if(boardLast)renderBoard(...boardLast);});
+  }
 }
 function renderBoard(data,c){
+  boardLast=[data,c];
   const list=entries(data,c), ranked=list.filter(isRanked).sort(rankCmp), gold=ranked[0]?.g??null;
   const place=new Map(ranked.map((e,i)=>[e.g,i+1]));
   $('cbGrid').innerHTML=list.map(e=>card(e,gold,place.get(e.g))).join('');
-  $('cbSummary').textContent=`${c}반 · 순위 ${ranked.length}개 조 / ${list.filter(e=>e.hasTeam).length}개 조 등록 · 순위 기준: 💀 REAL FINAL → FINAL → SEMI FINAL → 엔트리 미션 진행 → 형성평가`;
+  $('cbSummary').textContent=`${schoolGold?goldText(schoolGold)+' · ':''}${c}반 · 순위 ${ranked.length}개 조 / ${list.filter(e=>e.hasTeam).length}개 조 등록 · 순위 기준: 💀 REAL FINAL → FINAL → SEMI FINAL → 엔트리 미션 진행 → 형성평가`;
 }
 async function openBoard(){
   if(!db||(mode!=='student'&&mode!=='teacher'))return;
   await readClassCount();
   const sel=$('cbClass'); sel.innerHTML=Array.from({length:classCount},(_,i)=>`<option value="${i+1}">${i+1}반</option>`).join('');
   sel.value=String(team?.c||1); $('cbAdmin').hidden=mode!=='teacher';
-  $('classBoard').hidden=false; await refreshSchoolGold(); loadBoard();
+  $('classBoard').hidden=false; boardLast=null; watchSchool(); loadBoard();
 }
 async function loadBoard(){
   const c=Number($('cbClass').value); if(boardRef&&boardCb)boardRef.off('value',boardCb);
@@ -295,7 +312,7 @@ async function loadBoard(){
   boardRef=db.ref(`${ROOT}/classes/c${c}/teams`); boardCb=s=>renderBoard(s.val()||{},c);
   boardRef.on('value',boardCb,err=>{$('cbMsg').textContent='현황판을 불러오지 못했습니다: '+err.message});
 }
-function closeBoard(){ if(boardRef&&boardCb)boardRef.off('value',boardCb); boardRef=null; $('classBoard').hidden=true; }
+function closeBoard(){ if(boardRef&&boardCb)boardRef.off('value',boardCb); boardRef=null; boardLast=null; unwatchSchool(); $('classBoard').hidden=true; }
 async function teacherAction(fn,msg){ try{await fn();if(msg)$('cbMsg').textContent='✓ '+msg}catch(e){$('cbMsg').textContent='⚠ '+(e.code||e.message||e)} }
 function wireBoard(){
   $('cbClass').addEventListener('change',loadBoard);
